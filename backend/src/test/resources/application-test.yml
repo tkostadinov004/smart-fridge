@@ -1,0 +1,9 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5432/smartfridge_test}
+    username: ${DB_USER:fridge}
+    password: ${DB_PASSWORD:fridge}
+
+app:
+  scheduler:
+    enabled: false

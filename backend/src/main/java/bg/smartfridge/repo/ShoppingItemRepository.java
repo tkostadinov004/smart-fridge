@@ -1,0 +1,22 @@
+package bg.smartfridge.repo;
+
+import bg.smartfridge.domain.ShoppingItem;
+import bg.smartfridge.domain.ShoppingStatus;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Collection;
+import java.util.List;
+import java.util.Optional;
+
+public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, Long> {
+
+    @Query("select s from ShoppingItem s join fetch s.product where s.householdId = :hid and s.status in :statuses order by s.id")
+    List<ShoppingItem> findByStatuses(@Param("hid") Long householdId, @Param("statuses") Collection<ShoppingStatus> statuses);
+
+    Optional<ShoppingItem> findByIdAndHouseholdId(Long id, Long householdId);
+
+    List<ShoppingItem> findByOrderId(Long orderId);
+}
