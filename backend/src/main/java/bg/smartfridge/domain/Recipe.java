@@ -12,7 +12,6 @@ import jakarta.persistence.Table;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Рецепта на домакинството. */
 @Entity
 @Table(name = "recipe")
 public class Recipe {

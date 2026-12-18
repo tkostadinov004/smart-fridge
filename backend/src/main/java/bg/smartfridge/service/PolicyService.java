@@ -33,7 +33,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Границите на системата: нива, лимити, съгласие, начин на плащане и минимуми по продукти. */
 @Service
 @Transactional
 public class PolicyService {
@@ -83,7 +82,7 @@ public class PolicyService {
         Policy policy = change(user, request.password());
         Set<Long> known = merchants.findAll().stream().map(Merchant::getId).collect(Collectors.toSet());
         if (!known.containsAll(request.allowedMerchantIds())) {
-            throw BusinessException.invalid("Непознат търговец.");
+            throw BusinessException.invalid("Unknown merchant.");
         }
         String before = describe(policy);
         policy.setAutonomyLevel(request.autonomyLevel());
@@ -100,8 +99,8 @@ public class PolicyService {
         replace(policy.getAllowedMerchantIds(), request.allowedMerchantIds());
         replace(policy.getAllowedCategories(), request.allowedCategories());
         replace(policy.getAvoidedAllergens(), request.avoidedAllergens());
-        journal.audit(user.householdId(), user.name(), "Променени правила",
-                "Преди: " + before + ". Сега: " + describe(policy) + ".", null);
+        journal.audit(user.householdId(), user.name(), "Rules changed",
+                "Before: " + before + ". Now: " + describe(policy) + ".", null);
     }
 
     public void changePayment(AuthUser user, Requests.ChangePayment request) {
@@ -115,10 +114,10 @@ public class PolicyService {
             policy.setCardToken(null);
             policy.setCardLabel(null);
         }
-        journal.audit(user.householdId(), user.name(), "Сменен начин на плащане", switch (request.type()) {
-            case WALLET -> "Портфейл";
+        journal.audit(user.householdId(), user.name(), "Payment method changed", switch (request.type()) {
+            case WALLET -> "Wallet";
             case CARD -> policy.getCardLabel();
-            case CASH -> "В брой при доставка";
+            case CASH -> "Cash on delivery";
         }, null);
     }
 
@@ -126,11 +125,10 @@ public class PolicyService {
         Policy policy = change(user, password);
         policy.setMandateActive(true);
         policy.setMandateGivenAt(clock.instant());
-        journal.audit(user.householdId(), user.name(), "Дадено съгласие",
-                "Системата може да плаща сама в границите на правилата: " + describe(policy) + ".", null);
+        journal.audit(user.householdId(), user.name(), "Consent given",
+                "The system may pay on its own within the rules: " + describe(policy) + ".", null);
     }
 
-    /** „Спри плащанията“: без парола, за да е възможно с едно натискане. Чакащите поръчки искат одобрение. */
     public void stopPayments(AuthUser user) {
         user.requireOwner();
         guard.lock(user.householdId());
@@ -140,31 +138,30 @@ public class PolicyService {
         for (PurchaseOrder order : scheduled) {
             order.setStatus(OrderStatus.AWAITING_APPROVAL);
             order.setReviewUntil(null);
-            order.setDecisionNote("Автоматичните плащания са спрени от " + user.name() + ".");
+            order.setDecisionNote("Automatic payments were stopped by " + user.name() + ".");
         }
-        journal.audit(user.householdId(), user.name(), "Спрени автоматични плащания",
-                "Съгласието е оттеглено. Поръчки, които вече чакат одобрение: " + scheduled.size() + ".", null);
-        journal.notify(user.householdId(), NotificationType.PAYMENT, "Автоматичните плащания са спрени",
-                "Нищо няма да се плати без ваше одобрение, докато не дадете ново съгласие.", null);
+        journal.audit(user.householdId(), user.name(), "Automatic payments stopped",
+                "Consent withdrawn. Orders now waiting for approval: " + scheduled.size() + ".", null);
+        journal.notify(user.householdId(), NotificationType.PAYMENT, "Automatic payments are stopped",
+                "Nothing will be paid without your approval until you give consent again.", null);
     }
 
-    /** @param until последният ден от отсъствието или null, за да се прекрати */
     public void setVacation(AuthUser user, LocalDate until) {
         user.requireOwner();
         guard.lock(user.householdId());
         if (until != null && until.isBefore(LocalDate.now(clock))) {
-            throw BusinessException.invalid("Изберете днешна или бъдеща дата.");
+            throw BusinessException.invalid("Choose today or a future date.");
         }
         find(user.householdId()).setVacationUntil(until);
-        journal.audit(user.householdId(), user.name(), "Режим „ваканция“",
-                until == null ? "Изключен." : "Без автоматични поръчки до " + Texts.date(until) + " включително.", null);
+        journal.audit(user.householdId(), user.name(), "Vacation mode",
+                until == null ? "Off." : "No automatic orders until " + Texts.date(until) + " inclusive.", null);
     }
 
     public void saveRule(AuthUser user, Long productId, Requests.SaveRule request) {
         user.requireOwner();
         guard.lock(user.householdId());
         Product product = products.findVisibleById(user.householdId(), productId)
-                .orElseThrow(() -> BusinessException.notFound("Продуктът"));
+                .orElseThrow(() -> BusinessException.notFound("Product"));
         StockRule rule = rules.findByProduct(user.householdId(), productId).orElseGet(() -> {
             StockRule created = new StockRule();
             created.setHouseholdId(user.householdId());
@@ -175,12 +172,12 @@ public class PolicyService {
         switch (request.refillMode()) {
             case UP_TO -> {
                 if (automatic && request.refillAmount().compareTo(request.minQuantity()) <= 0) {
-                    throw BusinessException.invalid("Желаното количество трябва да е по-голямо от минимума.");
+                    throw BusinessException.invalid("The target quantity must be greater than the minimum.");
                 }
             }
             case FIXED -> {
                 if (automatic && request.refillAmount().signum() == 0) {
-                    throw BusinessException.invalid("Въведете колко да се добавя при всяка поръчка.");
+                    throw BusinessException.invalid("Enter how much to add with each order.");
                 }
             }
         }
@@ -191,9 +188,9 @@ public class PolicyService {
         rule.setSnoozedUntil(null);
         replace(rule.getBrands(), request.brands());
         rules.save(rule);
-        journal.audit(user.householdId(), user.name(), "Правило за продукт", "„" + product.getName() + "“: "
-                + (automatic ? "поръчва се при " + Texts.quantity(request.minQuantity(), product.getUnit()) + " или по-малко."
-                : "не се поръчва автоматично."), null);
+        journal.audit(user.householdId(), user.name(), "Product rule", "\"" + product.getName() + "\": "
+                + (automatic ? "ordered at " + Texts.quantity(request.minQuantity(), product.getUnit()) + " or less."
+                : "not ordered automatically."), null);
     }
 
     private Policy change(AuthUser user, String password) {
@@ -204,7 +201,7 @@ public class PolicyService {
     }
 
     private Policy find(Long householdId) {
-        return policies.findByHouseholdId(householdId).orElseThrow(() -> BusinessException.notFound("Правилата"));
+        return policies.findByHouseholdId(householdId).orElseThrow(() -> BusinessException.notFound("Policy"));
     }
 
     private static <T> void replace(Set<T> target, Set<T> values) {
@@ -214,11 +211,10 @@ public class PolicyService {
     }
 
     private static String describe(Policy policy) {
-        return policy.getAutonomyLevel().label() + ", поръчка до " + Texts.money(policy.getOrderLimit()) + ", ден до "
-                + Texts.money(policy.getDailyBudget()) + ", месец до " + Texts.money(policy.getMonthlyBudget());
+        return policy.getAutonomyLevel().label() + ", order up to " + Texts.money(policy.getOrderLimit()) + ", day up to "
+                + Texts.money(policy.getDailyBudget()) + ", month up to " + Texts.money(policy.getMonthlyBudget());
     }
 
-    /** Създава правилата по подразбиране за ново домакинство. */
     public static Policy defaults(Household household, List<Merchant> merchants) {
         Policy policy = new Policy();
         policy.setHouseholdId(household.getId());

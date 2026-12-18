@@ -18,7 +18,6 @@ import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
 
-/** Слагане и вадене на продукти. Всяко действие оставя запис кой какво е направил. */
 @Service
 @Transactional
 public class FridgeService {
@@ -38,11 +37,10 @@ public class FridgeService {
         this.clock = clock;
     }
 
-    /** @param expiresOn срок на годност или null, за да се изчисли от обичайната трайност на продукта */
     public void add(AuthUser user, Long productId, BigDecimal quantity, String brand, LocalDate expiresOn) {
         guard.lock(user.householdId());
         Product product = products.findVisibleById(user.householdId(), productId)
-                .orElseThrow(() -> BusinessException.notFound("Продуктът"));
+                .orElseThrow(() -> BusinessException.notFound("Product"));
         store(user.householdId(), product, quantity, brand, expiresOn, EventType.ADDED, user.name(), null);
     }
 
@@ -51,13 +49,12 @@ public class FridgeService {
         take(user, productId, quantity, thrownAway ? EventType.REMOVED : EventType.CONSUMED, note);
     }
 
-    /** Ръчна корекция на една партида. Количество 0 я премахва. */
     public void correct(AuthUser user, Long itemId, BigDecimal quantity, LocalDate expiresOn) {
         guard.lock(user.householdId());
         FridgeItem item = items.findByIdAndHouseholdId(itemId, user.householdId())
-                .orElseThrow(() -> BusinessException.notFound("Партидата"));
+                .orElseThrow(() -> BusinessException.notFound("Batch"));
         record(user.householdId(), item.getProduct(), EventType.CORRECTED, quantity, user.name(),
-                "Преди корекцията: " + Texts.quantity(item.getQuantity(), item.getProduct().getUnit()));
+                "Before correction: " + Texts.quantity(item.getQuantity(), item.getProduct().getUnit()));
         if (quantity.signum() == 0) {
             items.delete(item);
         } else {
@@ -66,19 +63,18 @@ public class FridgeService {
         }
     }
 
-    /** Вади от най-скоро изтичащите партиди. Извиква се само след заключване на домакинството. */
     public void take(AuthUser user, Long productId, BigDecimal quantity, EventType type, String note) {
         List<FridgeItem> batches = items.findByProduct(user.householdId(), productId).stream()
                 .sorted(Comparator.comparing(FridgeItem::getExpiresOn, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
         BigDecimal available = batches.stream().map(FridgeItem::getQuantity).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (batches.isEmpty()) {
-            throw BusinessException.conflict("Този продукт вече го няма в хладилника.");
+            throw BusinessException.conflict("This product is no longer in the fridge.");
         }
         Product product = batches.get(0).getProduct();
         if (available.compareTo(quantity) < 0) {
-            throw BusinessException.conflict("В хладилника има само " + Texts.quantity(available, product.getUnit())
-                    + " от „" + product.getName() + "“.");
+            throw BusinessException.conflict("The fridge only has " + Texts.quantity(available, product.getUnit())
+                    + " of \"" + product.getName() + "\".");
         }
         BigDecimal left = quantity;
         for (FridgeItem batch : batches) {
@@ -96,7 +92,6 @@ public class FridgeService {
         record(user.householdId(), product, type, quantity, user.name(), note);
     }
 
-    /** Добавя партида. Използва се и при приемане на доставка. */
     public void store(Long householdId, Product product, BigDecimal quantity, String brand, LocalDate expiresOn,
                       EventType type, String actor, String note) {
         FridgeItem item = new FridgeItem();

@@ -11,7 +11,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Регистрация и вход. Единствените адреси без токен. */
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {

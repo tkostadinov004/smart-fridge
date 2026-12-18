@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 
-/** Форматиране на суми и количества за текстовете към потребителя. */
 public final class Texts {
 
     private Texts() {
@@ -23,7 +22,6 @@ public final class Texts {
         return "%02d.%02d.%d".formatted(date.getDayOfMonth(), date.getMonthValue(), date.getYear());
     }
 
-    /** Добавя точка в края, освен ако текстът вече завършва на „бр.“. */
     public static String sentence(String text) {
         return text.endsWith(".") ? text : text + ".";
     }

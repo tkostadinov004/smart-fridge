@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Профил, домакинство, известия и журнал. */
 @RestController
 @RequestMapping("/api")
 public class HouseholdController {

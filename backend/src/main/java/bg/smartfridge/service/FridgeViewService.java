@@ -12,7 +12,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Set;
 
-/** Данните за екрана „Хладилник“. */
 @Service
 @Transactional(readOnly = true)
 public class FridgeViewService {
@@ -36,7 +35,6 @@ public class FridgeViewService {
                         item.getAddedAt(), item.getExpiresOn())).toList())).toList();
     }
 
-    /** Кой какво е сложил или свършил през последните 30 дни. */
     public List<Views.EventView> events(Long householdId) {
         return events.findSince(householdId, clock.instant().minus(Duration.ofDays(30))).stream().limit(200)
                 .map(event -> new Views.EventView(event.getId(), event.getProduct().getName(), event.getProduct().getUnit(),

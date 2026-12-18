@@ -48,7 +48,6 @@ import java.util.concurrent.Executors;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-/** Пътят от последния литър мляко до касовата бележка, върху истински PostgreSQL. */
 @SpringBootTest
 @ActiveProfiles("test")
 class OrderFlowTest {
@@ -78,8 +77,8 @@ class OrderFlowTest {
     void newHousehold() {
         owner = register(null);
         payments.topUp(owner, new BigDecimal("100"), "start");
-        add("Прясно мляко", "2");
-        policies.saveRule(owner, product("Прясно мляко"), rule("1", RefillMode.UP_TO, "3"));
+        add("Fresh milk", "2");
+        policies.saveRule(owner, product("Fresh milk"), rule("1", RefillMode.UP_TO, "3"));
     }
 
     @Test
@@ -88,9 +87,9 @@ class OrderFlowTest {
 
         Views.OrderView order = order(only(created));
         assertThat(order.summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
-        assertThat(order.decisionNote()).contains("Няма активно съгласие");
+        assertThat(order.decisionNote()).contains("There is no active consent");
         assertThat(order.lines()).hasSize(1);
-        assertThat(order.lines().get(0).reason()).isEqualTo("Наличност 1 л, минимум 1 л.");
+        assertThat(order.lines().get(0).reason()).isEqualTo("Stock 1 l, minimum 1 l.");
         BigDecimal litres = order.lines().get(0).packSize().multiply(BigDecimal.valueOf(order.lines().get(0).packs()));
         assertThat(litres).isEqualByComparingTo("2");
     }
@@ -102,9 +101,9 @@ class OrderFlowTest {
 
     @Test
     void aMinimumOfZeroNeverOrders() {
-        add("Масло", "1");
-        policies.saveRule(owner, product("Масло"), rule("0", RefillMode.UP_TO, "2"));
-        fridge.consume(owner, product("Масло"), BigDecimal.ONE, false, null);
+        add("Butter", "1");
+        policies.saveRule(owner, product("Butter"), rule("0", RefillMode.UP_TO, "2"));
+        fridge.consume(owner, product("Butter"), BigDecimal.ONE, false, null);
         assertThat(flow.checkStock(owner.householdId())).isEmpty();
     }
 
@@ -133,15 +132,15 @@ class OrderFlowTest {
         assertThat(order.summary().status()).isEqualTo(OrderStatus.DELIVERED);
         assertThat(order.receiptNumber()).startsWith("SF-");
         assertMoney(new BigDecimal("100").subtract(total).toPlainString(), "0");
-        assertThat(quantity("Прясно мляко")).isEqualByComparingTo("3");
+        assertThat(quantity("Fresh milk")).isEqualByComparingTo("3");
     }
 
     @Test
     void missingProductsAreNotCharged() {
-        add("Яйца", "5");
-        policies.saveRule(owner, product("Яйца"), rule("4", RefillMode.FIXED, "10"));
+        add("Eggs", "5");
+        policies.saveRule(owner, product("Eggs"), rule("4", RefillMode.FIXED, "10"));
         drink("1");
-        fridge.consume(owner, product("Яйца"), BigDecimal.ONE, false, null);
+        fridge.consume(owner, product("Eggs"), BigDecimal.ONE, false, null);
         long id = only(flow.checkStock(owner.householdId()));
         flow.approve(owner, id);
         Views.OrderView order = order(id);
@@ -157,10 +156,10 @@ class OrderFlowTest {
 
     @Test
     void newLowProductsJoinTheOpenDraftSoOneDeliveryIsPaid() {
-        add("Яйца", "5");
-        policies.saveRule(owner, product("Яйца"), rule("4", RefillMode.FIXED, "10"));
+        add("Eggs", "5");
+        policies.saveRule(owner, product("Eggs"), rule("4", RefillMode.FIXED, "10"));
         long first = only(drink("1"));
-        fridge.consume(owner, product("Яйца"), BigDecimal.ONE, false, null);
+        fridge.consume(owner, product("Eggs"), BigDecimal.ONE, false, null);
         long second = only(flow.checkStock(owner.householdId()));
 
         assertThat(second).isNotEqualTo(first);
@@ -195,7 +194,7 @@ class OrderFlowTest {
         policies.save(owner, policy(AutonomyLevel.AUTONOMOUS, "0", "1", GroupingMode.IMMEDIATE, 0, false));
         Views.OrderView order = order(only(drink("1")));
         assertThat(order.summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
-        assertThat(order.decisionNote()).contains("надвишава лимита за поръчка");
+        assertThat(order.decisionNote()).contains("exceeds the order limit");
     }
 
     @Test
@@ -224,7 +223,7 @@ class OrderFlowTest {
         policies.save(owner, policy(AutonomyLevel.AUTONOMOUS, "0", "80", GroupingMode.IMMEDIATE, 0, true));
         long id = only(drink("1"));
         assertThat(order(id).summary().status()).isEqualTo(OrderStatus.DELIVERED);
-        assertThat(quantity("Прясно мляко")).isEqualByComparingTo("3");
+        assertThat(quantity("Fresh milk")).isEqualByComparingTo("3");
     }
 
     @Test
@@ -237,9 +236,9 @@ class OrderFlowTest {
 
         Views.OrderView order = order(id);
         assertThat(order.summary().status()).isEqualTo(OrderStatus.PAYMENT_FAILED);
-        assertThat(order.failureNote()).contains("Банката отказа");
+        assertThat(order.failureNote()).contains("The bank declined");
         assertThat(offerOf(order).getStock()).isEqualTo(stock);
-        assertThat(quantity("Прясно мляко")).isEqualByComparingTo("1");
+        assertThat(quantity("Fresh milk")).isEqualByComparingTo("1");
         assertMoney("100", "0");
 
         policies.changePayment(owner, new Requests.ChangePayment(PaymentType.WALLET, null, PASSWORD));
@@ -262,11 +261,11 @@ class OrderFlowTest {
     @Test
     void anEmptyWalletDeclinesThePayment() {
         AuthUser poor = register(null);
-        Long milk = product("Прясно мляко");
+        Long milk = product("Fresh milk");
         policies.saveRule(poor, milk, rule("1", RefillMode.UP_TO, "3"));
         long id = only(flow.checkStock(poor.householdId()));
         flow.approve(poor, id);
-        assertThat(orders.get(poor.householdId(), id).failureNote()).contains("В портфейла има 0,00 €");
+        assertThat(orders.get(poor.householdId(), id).failureNote()).contains("The wallet has 0,00 €");
     }
 
     @Test
@@ -276,7 +275,7 @@ class OrderFlowTest {
         orders.edit(owner, id, Map.of(line.id(), 900));
         flow.approve(owner, id);
         assertThat(order(id).summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
-        assertThat(order(id).failureNote()).contains("вече няма достатъчно");
+        assertThat(order(id).failureNote()).contains("no longer has enough");
         assertMoney("100", "0");
     }
 
@@ -321,7 +320,7 @@ class OrderFlowTest {
         long id = only(drink("1"));
         flow.approve(owner, id);
         executor.ship(owner.householdId(), id);
-        assertThatThrownBy(() -> executor.cancel(owner, id, 1)).hasMessageContaining("вече е изпратена");
+        assertThatThrownBy(() -> executor.cancel(owner, id, 1)).hasMessageContaining("has already been sent");
     }
 
     @Test
@@ -332,22 +331,22 @@ class OrderFlowTest {
         Views.OrderView order = order(id);
         Views.LineView line = order.lines().get(0);
 
-        executor.refund(owner, id, Map.of(line.id(), 1), "Развалено", "r1");
-        executor.refund(owner, id, Map.of(line.id(), 1), "Развалено", "r1");
+        executor.refund(owner, id, Map.of(line.id(), 1), "Spoiled", "r1");
+        executor.refund(owner, id, Map.of(line.id(), 1), "Spoiled", "r1");
 
         assertThat(order(id).summary().refundedTotal()).isEqualByComparingTo(line.packPrice());
         assertMoney(new BigDecimal("100").subtract(order.summary().total()).add(line.packPrice()).toPlainString(), "0");
-        assertThatThrownBy(() -> executor.refund(owner, id, Map.of(line.id(), 50), "Още", "r2"))
-                .hasMessageContaining("най-много");
+        assertThatThrownBy(() -> executor.refund(owner, id, Map.of(line.id(), 50), "More", "r2"))
+                .hasMessageContaining("at most");
     }
 
     @Test
     void groupingWaitsUntilEnoughProductsAreLow() {
         policies.save(owner, policy(AutonomyLevel.SEMI_AUTO, "30", "80", GroupingMode.GROUPED, 120, false));
-        add("Яйца", "5");
-        policies.saveRule(owner, product("Яйца"), rule("4", RefillMode.FIXED, "10"));
+        add("Eggs", "5");
+        policies.saveRule(owner, product("Eggs"), rule("4", RefillMode.FIXED, "10"));
         assertThat(drink("1")).isEmpty();
-        fridge.consume(owner, product("Яйца"), BigDecimal.ONE, false, null);
+        fridge.consume(owner, product("Eggs"), BigDecimal.ONE, false, null);
         assertThat(order(only(flow.checkStock(owner.householdId()))).lines()).hasSize(2);
     }
 
@@ -361,19 +360,19 @@ class OrderFlowTest {
 
     @Test
     void onlyAcceptedBrandsAreOrdered() {
-        policies.saveRule(owner, product("Прясно мляко"), new Requests.SaveRule(BigDecimal.ONE, RefillMode.UP_TO,
-                new BigDecimal("3"), null, Set.of("Горски дол")));
-        assertThat(order(only(drink("1"))).lines()).allMatch(line -> line.brand().equals("Горски дол"));
+        policies.saveRule(owner, product("Fresh milk"), new Requests.SaveRule(BigDecimal.ONE, RefillMode.UP_TO,
+                new BigDecimal("3"), null, Set.of("Forest Dale")));
+        assertThat(order(only(drink("1"))).lines()).allMatch(line -> line.brand().equals("Forest Dale"));
     }
 
     @Test
     void theShoppingListRespectsTheTotalForTheTrip() {
         drink("0.1");
-        shopping.add(owner, product("Сьомга"), new BigDecimal("1"), null);
-        shopping.add(owner, product("Хляб"), BigDecimal.ONE, null);
+        shopping.add(owner, product("Salmon"), new BigDecimal("1"), null);
+        shopping.add(owner, product("Bread"), BigDecimal.ONE, null);
         long id = only(replenishment.orderNow(owner, new BigDecimal("10")));
         assertThat(order(id).summary().total()).isLessThanOrEqualTo(new BigDecimal("10"));
-        assertThat(order(id).lines()).extracting(Views.LineView::product).containsExactly("Хляб");
+        assertThat(order(id).lines()).extracting(Views.LineView::product).containsExactly("Bread");
         assertThat(shopping.get(owner.householdId()).items()).hasSize(2);
     }
 
@@ -384,9 +383,9 @@ class OrderFlowTest {
         assertThat(member.householdId()).isEqualTo(owner.householdId());
         long id = only(drink("1"));
 
-        assertThatThrownBy(() -> flow.approve(member, id)).hasMessageContaining("Само собственикът");
-        assertThatThrownBy(() -> policies.stopPayments(member)).hasMessageContaining("Само собственикът");
-        shopping.add(member, product("Шоколад"), BigDecimal.ONE, null);
+        assertThatThrownBy(() -> flow.approve(member, id)).hasMessageContaining("Only the household owner");
+        assertThatThrownBy(() -> policies.stopPayments(member)).hasMessageContaining("Only the household owner");
+        shopping.add(member, product("Chocolate"), BigDecimal.ONE, null);
         assertThat(shopping.get(owner.householdId()).items().get(0).status().name()).isEqualTo("PROPOSED");
         assertThat(accounts.household(member).inviteCode()).isNull();
     }
@@ -395,37 +394,37 @@ class OrderFlowTest {
     void anotherHouseholdCannotReachTheOrder() {
         long id = only(drink("1"));
         AuthUser stranger = register(null);
-        assertThatThrownBy(() -> orders.get(stranger.householdId(), id)).hasMessageContaining("не съществува");
-        assertThatThrownBy(() -> flow.approve(stranger, id)).hasMessageContaining("не съществува");
+        assertThatThrownBy(() -> orders.get(stranger.householdId(), id)).hasMessageContaining("does not exist");
+        assertThatThrownBy(() -> flow.approve(stranger, id)).hasMessageContaining("does not exist");
     }
 
     @Test
     void changingLimitsNeedsThePassword() {
-        assertThatThrownBy(() -> policies.giveMandate(owner, "друга")).hasMessageContaining("Паролата не е вярна");
+        assertThatThrownBy(() -> policies.giveMandate(owner, "wrong-password")).hasMessageContaining("Incorrect password");
     }
 
     @Test
     void cookingTakesAllIngredientsOrNone() {
-        Long milk = product("Прясно мляко");
-        Long flour = product("Брашно");
-        recipes.save(owner, null, new Requests.SaveRecipe("Каша", null, List.of(
+        Long milk = product("Fresh milk");
+        Long flour = product("Flour");
+        recipes.save(owner, null, new Requests.SaveRecipe("Porridge", null, List.of(
                 new Requests.Ingredient(milk, new BigDecimal("0.5")), new Requests.Ingredient(flour, new BigDecimal("0.2")))));
         Long recipe = recipes.list(owner.householdId()).get(0).id();
 
-        assertThatThrownBy(() -> recipes.cook(owner, recipe)).hasMessageContaining("не достигат: Брашно");
-        assertThat(quantity("Прясно мляко")).isEqualByComparingTo("2");
+        assertThatThrownBy(() -> recipes.cook(owner, recipe)).hasMessageContaining("the following are missing: Flour");
+        assertThat(quantity("Fresh milk")).isEqualByComparingTo("2");
 
         recipes.addMissingToList(owner, recipe);
         assertThat(shopping.get(owner.householdId()).items()).hasSize(1);
 
-        add("Брашно", "1");
+        add("Flour", "1");
         recipes.plan(owner, new Requests.Plan(recipe, null, null, LocalDate.now()));
         reminders.remind(owner.householdId());
         recipes.completePlan(owner, recipes.plans(owner.householdId()).get(0).id());
-        assertThat(quantity("Прясно мляко")).isEqualByComparingTo("1.5");
+        assertThat(quantity("Fresh milk")).isEqualByComparingTo("1.5");
         assertThat(recipes.plans(owner.householdId())).isEmpty();
 
-        recipes.save(owner, recipe, new Requests.SaveRecipe("Каша с мляко", "Бърка се.", List.of(
+        recipes.save(owner, recipe, new Requests.SaveRecipe("Porridge with milk", "Stir.", List.of(
                 new Requests.Ingredient(milk, new BigDecimal("0.4")))));
         assertThat(recipes.list(owner.householdId()).get(0).ingredients()).hasSize(1);
         recipes.delete(owner, recipe);
@@ -446,7 +445,7 @@ class OrderFlowTest {
         assertThat(money.payments()).extracting(Views.PaymentView::operation)
                 .containsExactly(PaymentOperation.CAPTURE, PaymentOperation.AUTHORIZE, PaymentOperation.TOP_UP);
         assertThat(reports.audit(owner.householdId())).extracting(Views.AuditView::action)
-                .contains("Създадена поръчка", "Одобрено плащане", "Приета доставка");
+                .contains("Order created", "Approved payment", "Delivery received");
         reports.markAllRead(owner.householdId());
         assertThat(reports.notifications(owner.householdId())).isNotEmpty().allMatch(Views.NotificationView::read);
     }
@@ -454,15 +453,15 @@ class OrderFlowTest {
     @Test
     void sampleDataGivesAWorkingFridge() {
         String email = UUID.randomUUID() + "@example.com";
-        AuthUser user = accounts.register(new Requests.Register("Проба", email, PASSWORD, "Проба", "ул. Тестова 1", null, true));
+        AuthUser user = accounts.register(new Requests.Register("Test", email, PASSWORD, "Test", "1 Test St.", null, true));
         assertThat(views.stock(user.householdId())).hasSizeGreaterThan(10);
         assertThat(recipes.list(user.householdId())).hasSize(3);
         assertThat(accounts.login(new Requests.Login(email.toUpperCase(), PASSWORD)).id()).isEqualTo(user.id());
     }
 
     private AuthUser register(String inviteCode) {
-        return accounts.register(new Requests.Register("Ана", UUID.randomUUID() + "@example.com", PASSWORD,
-                "Тест", "ул. Тестова 1", inviteCode, false));
+        return accounts.register(new Requests.Register("Ana", UUID.randomUUID() + "@example.com", PASSWORD,
+                "Test", "1 Test St.", inviteCode, false));
     }
 
     private Long product(String name) {
@@ -475,7 +474,7 @@ class OrderFlowTest {
     }
 
     private List<Long> drink(String litres) {
-        fridge.consume(owner, product("Прясно мляко"), new BigDecimal(litres), false, null);
+        fridge.consume(owner, product("Fresh milk"), new BigDecimal(litres), false, null);
         return flow.checkStock(owner.householdId());
     }
 

@@ -11,7 +11,6 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-/** Резултат от проверката на едно правило, пазен като обяснение към поръчката. */
 @Entity
 @Table(name = "order_check")
 public class OrderCheck {

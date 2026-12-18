@@ -18,7 +18,6 @@ import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
 
-/** Списъкът за пазаруване: свършващите продукти и добавеното на ръка. */
 @Service
 public class ShoppingService {
 
@@ -63,11 +62,10 @@ public class ShoppingService {
     public void add(AuthUser user, Long productId, BigDecimal quantity, String note) {
         guard.lock(user.householdId());
         Product product = products.findVisibleById(user.householdId(), productId)
-                .orElseThrow(() -> BusinessException.notFound("Продуктът"));
+                .orElseThrow(() -> BusinessException.notFound("Product"));
         put(user, product, quantity, note);
     }
 
-    /** Добавеното от собственика влиза направо, а от член чака собственика. */
     @Transactional
     public void put(AuthUser user, Product product, BigDecimal quantity, String note) {
         boolean owner = user.role() == Role.OWNER;
@@ -81,8 +79,8 @@ public class ShoppingService {
         item.setCreatedAt(clock.instant());
         items.save(item);
         if (!owner) {
-            journal.notify(user.householdId(), NotificationType.STOCK, user.name() + " предлага „" + product.getName() + "“",
-                    Texts.quantity(quantity, product.getUnit()) + ". Приемете предложението в списъка за пазаруване.", null);
+            journal.notify(user.householdId(), NotificationType.STOCK, user.name() + " suggests \"" + product.getName() + "\"",
+                    Texts.quantity(quantity, product.getUnit()) + ". Accept the suggestion in the shopping list.", null);
         }
     }
 
@@ -101,7 +99,7 @@ public class ShoppingService {
         guard.lock(user.householdId());
         ShoppingItem item = find(user, itemId);
         if (item.getStatus() == ShoppingStatus.ORDERED) {
-            throw BusinessException.conflict("Продуктът вече е в поръчка №" + item.getOrderId() + ". Махнете го оттам.");
+            throw BusinessException.conflict("The product is already in order #" + item.getOrderId() + ". Remove it from there.");
         }
         if (user.role() != Role.OWNER && item.getStatus() != ShoppingStatus.PROPOSED) {
             user.requireOwner();
@@ -111,6 +109,6 @@ public class ShoppingService {
 
     private ShoppingItem find(AuthUser user, Long itemId) {
         return items.findByIdAndHouseholdId(itemId, user.householdId())
-                .orElseThrow(() -> BusinessException.notFound("Продуктът в списъка"));
+                .orElseThrow(() -> BusinessException.notFound("Shopping list item"));
     }
 }

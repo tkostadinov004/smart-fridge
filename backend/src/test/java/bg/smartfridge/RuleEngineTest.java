@@ -17,7 +17,6 @@ import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-/** Границите на отделните правила, без база. */
 class RuleEngineTest {
 
     private final RuleEngine engine = new RuleEngine();
@@ -57,7 +56,8 @@ class RuleEngineTest {
 
     @Test
     void ageRestrictedProductsNeverGoAutomatically() {
-        OrderFacts.Line beer = new OrderFacts.Line("Бира", Category.ALCOHOL, true, Set.of(), "л", BigDecimal.ONE, null, null, 0);
+        OrderFacts.Line beer = new OrderFacts.Line("Beer", Category.ALCOHOL, true, Set.of(), "l", BigDecimal.ONE, null,
+                null, 0);
         assertThat(failed(order("5", "0", "0", beer))).containsExactly(CheckCode.AGE_RESTRICTED);
     }
 
@@ -78,25 +78,27 @@ class RuleEngineTest {
 
     @Test
     void unusualOrders() {
-        OrderFacts.Line repeated = new OrderFacts.Line("Мляко", Category.DAIRY, false, Set.of(), "л", BigDecimal.ONE, null, null, 2);
+        OrderFacts.Line repeated = new OrderFacts.Line("Milk", Category.DAIRY, false, Set.of(), "l", BigDecimal.ONE,
+                null, null, 2);
         assertThat(failed(order("5", "0", "0", repeated))).containsExactly(CheckCode.ANOMALY);
 
-        OrderFacts large = new OrderFacts(true, 1L, "Пазарко", new BigDecimal("31"), List.of(milk("1.50", null, null)),
+        OrderFacts large = new OrderFacts(true, 1L, "Shopper", new BigDecimal("31"), List.of(milk("1.50", null, null)),
                 BigDecimal.ZERO, BigDecimal.ZERO, List.of(BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN));
         assertThat(failed(large)).containsExactly(CheckCode.ANOMALY);
     }
 
     private List<CheckCode> failed(OrderFacts facts) {
-        return engine.check(facts, policy).stream().filter(result -> !result.passed()).map(RuleEngine.Result::code).toList();
+        return engine.check(facts, policy).stream().filter(result -> !result.passed()).map(RuleEngine.Result::code)
+                .toList();
     }
 
     private static OrderFacts order(String total, String today, String month, OrderFacts.Line line) {
-        return new OrderFacts(true, 1L, "Пазарко", new BigDecimal(total), List.of(line), new BigDecimal(today),
+        return new OrderFacts(true, 1L, "Shopper", new BigDecimal(total), List.of(line), new BigDecimal(today),
                 new BigDecimal(month), List.of());
     }
 
     private static OrderFacts.Line milk(String price, String max, String last) {
-        return new OrderFacts.Line("Мляко", Category.DAIRY, false, Set.of(Allergen.MILK), "л", new BigDecimal(price),
+        return new OrderFacts.Line("Milk", Category.DAIRY, false, Set.of(Allergen.MILK), "l", new BigDecimal(price),
                 max == null ? null : new BigDecimal(max), last == null ? null : new BigDecimal(last), 0);
     }
 }

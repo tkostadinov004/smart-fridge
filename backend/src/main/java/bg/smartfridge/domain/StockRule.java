@@ -19,7 +19,6 @@ import java.time.Instant;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Правило за автоматично зареждане на един продукт. */
 @Entity
 @Table(name = "stock_rule")
 public class StockRule {
@@ -47,7 +46,6 @@ public class StockRule {
     @Column(name = "brand")
     private Set<String> brands = new HashSet<>();
 
-    /** Минимум 0 означава „не поръчвай автоматично“. */
     public boolean isAutomatic() {
         return minQuantity.signum() > 0;
     }

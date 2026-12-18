@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Наличности. След всяко вадене се проверяват минимумите. */
 @RestController
 @RequestMapping("/api/fridge")
 public class FridgeController {

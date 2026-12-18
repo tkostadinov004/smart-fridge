@@ -9,10 +9,6 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.util.List;
 
-/**
- * Свързва отделните транзакции. Нарочно няма собствена: неуспешното плащане първо се отменя изцяло,
- * а чак след това се записва като неуспешен опит.
- */
 @Service
 public class OrderFlow {
 
@@ -28,7 +24,6 @@ public class OrderFlow {
         this.clock = clock;
     }
 
-    /** Проверява минимумите и веднага изпълнява поръчките, за които няма прозорец за преглед. */
     public List<Long> checkStock(Long householdId) {
         List<Long> created = replenishment.evaluate(householdId);
         if (!created.isEmpty()) {
@@ -43,7 +38,6 @@ public class OrderFlow {
         place(user.householdId(), orderId, user.name(), false);
     }
 
-    /** Поръчка с изтекъл прозорец за преглед. */
     public void placeScheduled(Long orderId) {
         place(householdOf(orderId), orderId, JournalService.SYSTEM, true);
     }
@@ -61,6 +55,6 @@ public class OrderFlow {
     }
 
     private Long householdOf(Long orderId) {
-        return orders.findById(orderId).orElseThrow(() -> BusinessException.notFound("Поръчката")).getHouseholdId();
+        return orders.findById(orderId).orElseThrow(() -> BusinessException.notFound("Order")).getHouseholdId();
     }
 }

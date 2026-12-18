@@ -40,7 +40,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Превръща свършващите продукти и списъка за пазаруване в поръчки. Плащането е отделна стъпка. */
 @Service
 public class ReplenishmentService {
 
@@ -75,12 +74,6 @@ public class ReplenishmentService {
         this.clock = clock;
     }
 
-    /**
-     * Проверява минимумите и при нужда създава поръчка. Извиква се след всяко вадене на продукт и периодично.
-     * Ако вече има непроменяна автоматична чернова, новите продукти се обединяват с нея, за да се плати една доставка.
-     *
-     * @return създадените поръчки
-     */
     @Transactional
     public List<Long> evaluate(Long householdId) {
         guard.lock(householdId);
@@ -111,11 +104,6 @@ public class ReplenishmentService {
         return create(policy, needs, listed, OrderOrigin.AUTO, null, JournalService.SYSTEM);
     }
 
-    /**
-     * „Поръчай сега“: всичко свършващо и всичко одобрено в списъка, без да се чака групирането.
-     *
-     * @param maxTotal обща сума за пазара или null
-     */
     @Transactional
     public List<Long> orderNow(AuthUser user, BigDecimal maxTotal) {
         user.requireOwner();
@@ -124,18 +112,17 @@ public class ReplenishmentService {
         List<ShoppingItem> listed = listedItems(user.householdId(), Set.of());
         List<Need> needs = merge(currentNeeds(user.householdId(), listed));
         if (needs.isEmpty()) {
-            throw BusinessException.conflict("Няма какво да се поръча: списъкът е празен.");
+            throw BusinessException.conflict("Nothing to order: the list is empty.");
         }
         List<Long> created = create(policy, needs, listed, OrderOrigin.MANUAL, maxTotal, user.name());
         if (created.isEmpty()) {
             throw BusinessException.conflict(maxTotal == null
-                    ? "Никой разрешен търговец не може да изпълни списъка. Добавете продукти или разрешете още търговци."
-                    : "С " + Texts.money(maxTotal) + " не може да се изпълни поръчка. Увеличете сумата.");
+                    ? "No allowed merchant can fulfil the list. Add products or allow more merchants."
+                    : "With " + Texts.money(maxTotal) + " no order can be fulfilled. Increase the amount.");
         }
         return created;
     }
 
-    /** Как всеки търговец би изпълнил текущия списък. */
     @Transactional(readOnly = true)
     public List<Quote> compare(Long householdId) {
         List<Need> needs = merge(currentNeeds(householdId, listedItems(householdId, Set.of())));
@@ -166,7 +153,7 @@ public class ReplenishmentService {
 
     private Need needFor(StockLevel level) {
         String unit = level.product().getUnit();
-        String reason = Texts.sentence("Наличност " + Texts.quantity(level.quantity(), unit) + ", минимум "
+        String reason = Texts.sentence("Stock " + Texts.quantity(level.quantity(), unit) + ", minimum "
                 + Texts.quantity(level.rule().getMinQuantity(), unit));
         return new Need(level.product(), level.refillQuantity(), Set.copyOf(level.rule().getBrands()), reason,
                 level.quantity().signum() == 0 ? 0 : 1);
@@ -180,11 +167,10 @@ public class ReplenishmentService {
 
     private List<Need> needsFrom(List<ShoppingItem> listed) {
         return listed.stream().map(item -> new Need(item.getProduct(), item.getQuantity(), Set.of(),
-                "В списъка от " + item.getAddedBy() + (item.getNote() == null ? "" : " (" + item.getNote() + ")") + ".",
+                "On the list from " + item.getAddedBy() + (item.getNote() == null ? "" : " (" + item.getNote() + ")") + ".",
                 2)).toList();
     }
 
-    /** Един продукт може да е и под минимума, и в списъка: количествата се събират в един ред. */
     private static List<Need> merge(Collection<Need> needs) {
         Map<Long, Need> byProduct = new LinkedHashMap<>();
         for (Need need : needs) {
@@ -204,15 +190,14 @@ public class ReplenishmentService {
                 .filter(quote -> quote.subtotal().compareTo(minTotal) >= 0).isPresent();
     }
 
-    /** Черновата се заменя от нова, по-пълна поръчка. */
     private void absorb(PurchaseOrder draft) {
         shopping.findByOrderId(draft.getId()).forEach(item -> {
             item.setStatus(ShoppingStatus.ACCEPTED);
             item.setOrderId(null);
         });
         notifications.deleteAll(notifications.findByHouseholdIdAndOrderId(draft.getHouseholdId(), draft.getId()));
-        journal.audit(draft.getHouseholdId(), JournalService.SYSTEM, "Обединена чернова",
-                "Чернова №" + draft.getId() + " се слива с нова поръчка, за да се плати една доставка.", draft.getId());
+        journal.audit(draft.getHouseholdId(), JournalService.SYSTEM, "Draft merged",
+                "Draft #" + draft.getId() + " is merged into a new order so that only one delivery is paid.", draft.getId());
         orders.delete(draft);
     }
 
@@ -255,8 +240,8 @@ public class ReplenishmentService {
     private void reportUnavailable(Long householdId, List<Need> remaining) {
         for (Need need : remaining) {
             journal.notifyOnce(householdId, NotificationType.STOCK,
-                    "„" + need.product().getName() + "“ не може да се поръча",
-                    need.reason() + " Никой разрешен търговец няма подходяща оферта. Проверете марките в правилото или купете продукта сами.",
+                    "\"" + need.product().getName() + "\" cannot be ordered",
+                    need.reason() + " No allowed merchant has a suitable offer. Check the brands in the rule or buy the product yourself.",
                     "unavailable-" + need.product().getId() + "-" + LocalDate.now(clock));
         }
     }
@@ -287,21 +272,21 @@ public class ReplenishmentService {
         decider.decide(order, policy);
         orders.save(order);
 
-        String summary = order.getTriggerNote() + " от " + quote.merchant().getName() + ", " + Texts.money(order.getTotal());
-        journal.audit(householdId, actor, "Създадена поръчка", summary + ". " + order.getDecisionNote(), order.getId());
+        String summary = order.getTriggerNote() + " from " + quote.merchant().getName() + ", " + Texts.money(order.getTotal());
+        journal.audit(householdId, actor, "Order created", summary + ". " + order.getDecisionNote(), order.getId());
         if (order.getStatus() == OrderStatus.SCHEDULED && policy.getReviewWindowMinutes() > 0) {
-            journal.notify(householdId, NotificationType.SCHEDULED, "Поръчка №" + order.getId() + " ще тръгне сама",
-                    summary + ". Можете да я промените или спрете до " + policy.getReviewWindowMinutes() + " мин.",
+            journal.notify(householdId, NotificationType.SCHEDULED, "Order #" + order.getId() + " will proceed on its own",
+                    summary + ". You can change or stop it within " + policy.getReviewWindowMinutes() + " min.",
                     order.getId());
         } else if (order.getStatus() == OrderStatus.AWAITING_APPROVAL && origin == OrderOrigin.AUTO) {
-            journal.notify(householdId, NotificationType.APPROVAL, "Поръчка №" + order.getId() + " чака одобрение",
+            journal.notify(householdId, NotificationType.APPROVAL, "Order #" + order.getId() + " is waiting for approval",
                     summary + ". " + order.getDecisionNote(), order.getId());
         }
         return order;
     }
 
     private Policy policy(Long householdId) {
-        return policies.findByHouseholdId(householdId).orElseThrow(() -> BusinessException.notFound("Правилата"));
+        return policies.findByHouseholdId(householdId).orElseThrow(() -> BusinessException.notFound("Policy"));
     }
 
     private List<Merchant> allowedMerchants(Policy policy) {

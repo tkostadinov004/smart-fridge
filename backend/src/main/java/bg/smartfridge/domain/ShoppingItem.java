@@ -13,7 +13,6 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Ръчно добавен или предложен продукт в списъка за пазаруване. */
 @Entity
 @Table(name = "shopping_item")
 public class ShoppingItem {

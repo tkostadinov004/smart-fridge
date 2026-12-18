@@ -28,10 +28,6 @@ import java.util.EnumSet;
 import java.util.Map;
 import java.util.Set;
 
-/**
- * Стъпките, които местят пари и стока. Всеки публичен метод е една неделима транзакция: ако нещо в него се провали,
- * нито портфейлът, нито складът, нито хладилникът се променят.
- */
 @Service
 @Transactional
 public class OrderExecutor {
@@ -69,12 +65,6 @@ public class OrderExecutor {
         this.clock = clock;
     }
 
-    /**
-     * Плаща и изпраща поръчката: намалява склада на търговеца и блокира сумата.
-     * Повторно извикване за вече платена поръчка не прави нищо.
-     *
-     * @param automatic true, когато я пуска системата: тогава всички правила се проверяват още веднъж
-     */
     public void place(Long householdId, Long orderId, String actor, boolean automatic) {
         guard.lock(householdId);
         PurchaseOrder order = find(householdId, orderId);
@@ -82,7 +72,7 @@ public class OrderExecutor {
             return;
         }
         if (!order.getStatus().isPending()) {
-            throw BusinessException.conflict("Поръчка №" + orderId + " вече е отказана.");
+            throw BusinessException.conflict("Order #" + orderId + " has already been cancelled.");
         }
         Policy policy = policies.findByHouseholdId(householdId).orElseThrow();
 
@@ -92,18 +82,17 @@ public class OrderExecutor {
             }
             decider.decide(order, policy);
             if (order.getStatus() != OrderStatus.SCHEDULED) {
-                journal.audit(householdId, JournalService.SYSTEM, "Спряно автоматично плащане", order.getDecisionNote(), orderId);
-                journal.notify(householdId, NotificationType.APPROVAL, "Поръчка №" + orderId + " чака одобрение",
-                        "Правилата вече не позволяват да тръгне сама. " + order.getDecisionNote(), orderId);
+                journal.audit(householdId, JournalService.SYSTEM, "Automatic payment stopped", order.getDecisionNote(), orderId);
+                journal.notify(householdId, NotificationType.APPROVAL, "Order #" + orderId + " is waiting for approval",
+                        "The rules no longer allow it to proceed on its own. " + order.getDecisionNote(), orderId);
                 return;
             }
         }
 
-        // Редът по оферта е еднакъв за всички, за да не се заключат взаимно две поръчки.
         order.getLines().stream().sorted(Comparator.comparing(line -> line.getOffer().getId())).forEach(line -> {
             if (offers.takeStock(line.getOffer().getId(), line.getPacks()) == 0) {
-                throw new OutOfStockException(order.getMerchant().getName() + " вече няма достатъчно от „"
-                        + line.getProduct().getName() + "“ (" + line.getBrand() + ").");
+                throw new OutOfStockException(order.getMerchant().getName() + " no longer has enough of \""
+                        + line.getProduct().getName() + "\" (" + line.getBrand() + ").");
             }
         });
         payments.authorize(order, policy);
@@ -114,10 +103,10 @@ public class OrderExecutor {
         order.setFailureNote(null);
         order.setApprovedBy(automatic ? null : actor);
         String how = order.getPaymentType() == PaymentType.CASH
-                ? " ще се платят в брой при доставката." : " са блокирани до доставката.";
-        journal.audit(householdId, actor, automatic ? "Автоматично плащане" : "Одобрено плащане",
-                Texts.money(order.getTotal()) + " за " + order.getMerchant().getName() + ". " + order.getDecisionNote(), orderId);
-        journal.notify(householdId, NotificationType.PAYMENT, "Поръчка №" + orderId + " е изпратена към "
+                ? " will be paid in cash on delivery." : " are held until delivery.";
+        journal.audit(householdId, actor, automatic ? "Automatic payment" : "Approved payment",
+                Texts.money(order.getTotal()) + " for " + order.getMerchant().getName() + ". " + order.getDecisionNote(), orderId);
+        journal.notify(householdId, NotificationType.PAYMENT, "Order #" + orderId + " has been sent to "
                 + order.getMerchant().getName(), Texts.money(order.getTotal()) + how, orderId);
         warnAboutBudget(order, policy);
 
@@ -126,11 +115,6 @@ public class OrderExecutor {
         }
     }
 
-    /**
-     * Приема доставката: таксува само реално доставеното и го слага в хладилника.
-     *
-     * @param deliveredPacks доставени опаковки по ред; липсващ ред значи „всичко е доставено“
-     */
     public void deliver(AuthUser user, Long orderId, Map<Long, Integer> deliveredPacks) {
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
@@ -138,7 +122,7 @@ public class OrderExecutor {
             return;
         }
         if (!order.getStatus().isInTransit()) {
-            throw BusinessException.conflict("Поръчката още не е платена и не може да бъде приета.");
+            throw BusinessException.conflict("The order has not been paid yet and cannot be received.");
         }
         receive(order, deliveredPacks, user.name());
     }
@@ -149,7 +133,7 @@ public class OrderExecutor {
         for (OrderLine line : order.getLines()) {
             int delivered = deliveredPacks.getOrDefault(line.getId(), line.getPacks());
             if (delivered < 0 || delivered > line.getPacks()) {
-                throw BusinessException.invalid("Доставеното от „" + line.getProduct().getName() + "“ трябва да е между 0 и "
+                throw BusinessException.invalid("The delivered quantity of \"" + line.getProduct().getName() + "\" must be between 0 and "
                         + line.getPacks() + ".");
             }
             line.setDeliveredPacks(delivered);
@@ -158,7 +142,7 @@ public class OrderExecutor {
                 charged = charged.add(line.getPackPrice().multiply(BigDecimal.valueOf(delivered)));
                 fridge.store(order.getHouseholdId(), line.getProduct(),
                         line.getPackSize().multiply(BigDecimal.valueOf(delivered)), line.getBrand(), null,
-                        EventType.DELIVERED, actor, "Поръчка №" + order.getId());
+                        EventType.DELIVERED, actor, "Order #" + order.getId());
             }
         }
         if (charged.signum() > 0) {
@@ -171,15 +155,14 @@ public class OrderExecutor {
         order.setReceiptNumber("SF-%d-%06d".formatted(LocalDate.now(clock).getYear(), order.getId()));
         shopping.deleteAll(shopping.findByOrderId(order.getId()));
 
-        String detail = "Таксувани " + Texts.money(charged) + (partial
-                ? " за реално доставеното вместо " + Texts.money(order.getTotal()) : "")
-                + ". Бележка " + order.getReceiptNumber() + ".";
-        journal.audit(order.getHouseholdId(), actor, "Приета доставка", detail, order.getId());
-        journal.notify(order.getHouseholdId(), NotificationType.DELIVERY, "Поръчка №" + order.getId() + " е доставена",
+        String detail = "Charged " + Texts.money(charged) + (partial
+                ? " for what was actually delivered instead of " + Texts.money(order.getTotal()) : "")
+                + ". Receipt " + order.getReceiptNumber() + ".";
+        journal.audit(order.getHouseholdId(), actor, "Delivery received", detail, order.getId());
+        journal.notify(order.getHouseholdId(), NotificationType.DELIVERY, "Order #" + order.getId() + " has been delivered",
                 detail, order.getId());
     }
 
-    /** Отказва поръчка, преди да е изпратена. Платеното се освобождава и стоката се връща в склада. */
     public void cancel(AuthUser user, Long orderId, int snoozeDays) {
         user.requireOwner();
         guard.lock(user.householdId());
@@ -192,14 +175,13 @@ public class OrderExecutor {
             order.getLines().stream().sorted(Comparator.comparing(line -> line.getOffer().getId()))
                     .forEach(line -> offers.returnStock(line.getOffer().getId(), line.getPacks()));
         } else if (!order.getStatus().isPending()) {
-            throw BusinessException.conflict("Поръчката вече е изпратена и не може да бъде отказана.");
+            throw BusinessException.conflict("The order has already been sent and cannot be cancelled.");
         }
         close(order, snoozeDays);
-        journal.audit(user.householdId(), user.name(), "Отказана поръчка", "Продуктите няма да се поръчват автоматично "
-                + (snoozeDays == 1 ? "1 ден." : snoozeDays + " дни."), orderId);
+        journal.audit(user.householdId(), user.name(), "Order cancelled", "The products will not be ordered automatically for "
+                + (snoozeDays == 1 ? "1 day." : snoozeDays + " days."), orderId);
     }
 
-    /** Отбелязва неуспешен опит. Изпълнява се в нова транзакция, след като опитът е напълно отменен. */
     public void recordFailure(Long householdId, Long orderId, BusinessException failure) {
         guard.lock(householdId);
         PurchaseOrder order = find(householdId, orderId);
@@ -213,33 +195,32 @@ public class OrderExecutor {
         if (failure instanceof OutOfStockException) {
             order.setStatus(OrderStatus.AWAITING_APPROVAL);
             order.setDecisionNote(failure.getMessage());
-            title = "Поръчка №" + orderId + " трябва да се промени";
-            next = " Намалете количеството или махнете продукта.";
+            title = "Order #" + orderId + " needs to be changed";
+            next = " Reduce the quantity or remove the product.";
         } else {
             Policy policy = policies.findByHouseholdId(householdId).orElseThrow();
             order.setPaymentAttempts(order.getPaymentAttempts() + 1);
             payments.recordDecline(order, policy.getPaymentType(), failure.getMessage());
-            title = "Плащането по поръчка №" + orderId + " е отказано";
+            title = "Payment for order #" + orderId + " was declined";
             if (order.getPaymentAttempts() >= MAX_PAYMENT_ATTEMPTS) {
                 close(order, 1);
-                next = " След " + MAX_PAYMENT_ATTEMPTS + " неуспешни опита поръчката е отказана.";
+                next = " After " + MAX_PAYMENT_ATTEMPTS + " failed attempts the order was cancelled.";
             } else {
                 order.setStatus(OrderStatus.PAYMENT_FAILED);
-                next = " Опит " + order.getPaymentAttempts() + " от " + MAX_PAYMENT_ATTEMPTS
-                        + ". Заредете портфейла или сменете начина на плащане и опитайте пак.";
+                next = " Attempt " + order.getPaymentAttempts() + " of " + MAX_PAYMENT_ATTEMPTS
+                        + ". Top up the wallet or change the payment method and try again.";
             }
         }
-        journal.audit(householdId, JournalService.SYSTEM, "Неуспешно изпълнение", failure.getMessage() + next, orderId);
+        journal.audit(householdId, JournalService.SYSTEM, "Execution failed", failure.getMessage() + next, orderId);
         journal.notify(householdId, NotificationType.ERROR, title, failure.getMessage() + next, orderId);
     }
 
-    /** Връща пари за развалени или сгрешени продукти от доставена поръчка. */
     public void refund(AuthUser user, Long orderId, Map<Long, Integer> packs, String reason, String requestId) {
         user.requireOwner();
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
         if (order.getStatus() != OrderStatus.DELIVERED) {
-            throw BusinessException.conflict("Пари се връщат само за доставена поръчка.");
+            throw BusinessException.conflict("Refunds are only possible for delivered orders.");
         }
         if (payments.isRefunded(order, requestId)) {
             return;
@@ -249,32 +230,31 @@ public class OrderExecutor {
             int count = packs.getOrDefault(line.getId(), 0);
             int left = line.getDeliveredPacks() - line.getRefundedPacks();
             if (count < 0 || count > left) {
-                throw BusinessException.invalid("За „" + line.getProduct().getName() + "“ могат да се върнат най-много "
-                        + left + " опаковки.");
+                throw BusinessException.invalid("For \"" + line.getProduct().getName() + "\" at most "
+                        + left + " packs can be returned.");
             }
             line.setRefundedPacks(line.getRefundedPacks() + count);
             amount = amount.add(line.getPackPrice().multiply(BigDecimal.valueOf(count)));
         }
         if (amount.signum() == 0) {
-            throw BusinessException.invalid("Изберете поне един продукт за връщане.");
+            throw BusinessException.invalid("Select at least one product to return.");
         }
         payments.refund(order, amount, requestId);
         order.setRefundedTotal(order.getRefundedTotal().add(amount));
-        journal.audit(user.householdId(), user.name(), "Върната сума", Texts.money(amount) + ". Причина: " + reason, orderId);
-        journal.notify(user.householdId(), NotificationType.PAYMENT, "Върнати " + Texts.money(amount),
-                "По поръчка №" + orderId + ": " + reason, orderId);
+        journal.audit(user.householdId(), user.name(), "Refund", Texts.money(amount) + ". Reason: " + reason, orderId);
+        journal.notify(user.householdId(), NotificationType.PAYMENT, "Refunded " + Texts.money(amount),
+                "For order #" + orderId + ": " + reason, orderId);
     }
 
-    /** Симулира търговеца: платената поръчка тръгва към адреса. */
     public void ship(Long householdId, Long orderId) {
         guard.lock(householdId);
         PurchaseOrder order = find(householdId, orderId);
         if (order.getStatus() == OrderStatus.PAID) {
             order.setStatus(OrderStatus.SHIPPED);
             order.setShippedAt(clock.instant());
-            journal.audit(householdId, order.getMerchant().getName(), "Изпратена пратка", "Поръчката пътува към вас.", orderId);
-            journal.notify(householdId, NotificationType.DELIVERY, "Поръчка №" + orderId + " пътува към вас",
-                    order.getMerchant().getName() + " я изпрати. Потвърдете, когато я получите.", orderId);
+            journal.audit(householdId, order.getMerchant().getName(), "Shipment sent", "The order is on its way to you.", orderId);
+            journal.notify(householdId, NotificationType.DELIVERY, "Order #" + orderId + " is on its way to you",
+                    order.getMerchant().getName() + " has sent it. Confirm when you receive it.", orderId);
         }
     }
 
@@ -291,7 +271,6 @@ public class OrderExecutor {
         }
     }
 
-    /** Без отлагане системата би създала същата поръчка отново при следващата проверка. */
     public void snooze(Long householdId, OrderLine line, int days) {
         rules.findByProduct(householdId, line.getProduct().getId()).filter(StockRule::isAutomatic)
                 .ifPresent(rule -> rule.setSnoozedUntil(clock.instant().plus(Duration.ofDays(days))));
@@ -302,14 +281,14 @@ public class OrderExecutor {
         BigDecimal threshold = policy.getMonthlyBudget().multiply(new BigDecimal("0.8"));
         if (policy.getMonthlyBudget().signum() > 0 && spent.compareTo(threshold) >= 0) {
             LocalDate today = LocalDate.now(clock);
-            journal.notifyOnce(order.getHouseholdId(), NotificationType.BUDGET, "Минахте 80% от месечния бюджет",
-                    "Похарчени и блокирани са " + Texts.money(spent) + " от " + Texts.money(policy.getMonthlyBudget()) + ".",
+            journal.notifyOnce(order.getHouseholdId(), NotificationType.BUDGET, "You have passed 80% of the monthly budget",
+                    "Spent and held: " + Texts.money(spent) + " of " + Texts.money(policy.getMonthlyBudget()) + ".",
                     "budget-80-" + today.getYear() + "-" + today.getMonthValue());
         }
     }
 
     private PurchaseOrder find(Long householdId, Long orderId) {
         return orders.findByIdAndHouseholdId(orderId, householdId)
-                .orElseThrow(() -> BusinessException.notFound("Поръчката"));
+                .orElseThrow(() -> BusinessException.notFound("Order"));
     }
 }

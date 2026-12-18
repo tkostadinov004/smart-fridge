@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
-/** Продукт и количество в рецепта. */
 @Entity
 @Table(name = "recipe_ingredient")
 public class RecipeIngredient {

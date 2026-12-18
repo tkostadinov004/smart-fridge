@@ -13,7 +13,6 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Кой какво е сложил, изконсумирал или изхвърлил. */
 @Entity
 @Table(name = "fridge_event")
 public class FridgeEvent {

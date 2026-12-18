@@ -8,7 +8,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** Домакинство: един хладилник, един адрес, общи правила и портфейл. */
 @Entity
 @Table(name = "household")
 public class Household {

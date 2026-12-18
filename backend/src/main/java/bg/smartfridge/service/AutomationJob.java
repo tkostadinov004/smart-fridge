@@ -16,7 +16,6 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
 
-/** Действията, които стават без човек: изтекли прозорци за преглед, симулирано изпращане, напомняния. */
 @Component
 @ConditionalOnProperty(name = "app.scheduler.enabled", havingValue = "true")
 public class AutomationJob {
@@ -55,13 +54,12 @@ public class AutomationJob {
         });
     }
 
-    /** Проблем с един запис не бива да спира останалите. */
     private static void forEach(List<Long> ids, Consumer<Long> action) {
         for (Long id : ids) {
             try {
                 action.accept(id);
             } catch (RuntimeException e) {
-                log.warn("Автоматичната стъпка за запис {} не успя", id, e);
+                log.warn("Automatic step for record {} failed", id, e);
             }
         }
     }

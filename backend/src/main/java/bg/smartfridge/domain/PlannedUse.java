@@ -13,7 +13,6 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
-/** Планирана консумация на рецепта или на отделен продукт за дата. */
 @Entity
 @Table(name = "planned_use")
 public class PlannedUse {

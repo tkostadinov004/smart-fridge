@@ -18,7 +18,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Поръчка към един търговец. */
 @Entity
 @Table(name = "purchase_order")
 public class PurchaseOrder {

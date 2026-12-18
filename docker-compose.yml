@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: fridge
       POSTGRES_PASSWORD: fridge
     ports:
-      - "5432:5432"
+      - "5433:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
       - ./docker/create-test-db.sql:/docker-entrypoint-initdb.d/create-test-db.sql:ro

@@ -18,7 +18,6 @@ import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Границите, в които системата може да действа сама. */
 @Entity
 @Table(name = "policy")
 public class Policy {

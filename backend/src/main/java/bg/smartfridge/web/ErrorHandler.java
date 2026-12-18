@@ -16,7 +16,6 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
 
-/** Превежда грешките до { message, fields }, което интерфейсът показва направо. */
 @RestControllerAdvice
 public class ErrorHandler {
 
@@ -35,19 +34,19 @@ public class ErrorHandler {
         Map<String, String> fields = new LinkedHashMap<>();
         e.getBindingResult().getFieldErrors()
                 .forEach(error -> fields.putIfAbsent(error.getField(), error.getDefaultMessage()));
-        String message = fields.isEmpty() ? "Проверете въведените данни." : String.join(" ", new LinkedHashSet<>(fields.values()));
+        String message = fields.isEmpty() ? "Check the entered data." : String.join(" ", new LinkedHashSet<>(fields.values()));
         return respond(HttpStatus.BAD_REQUEST, message, fields);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ApiError> unreadable(HttpMessageNotReadableException e) {
-        return respond(HttpStatus.BAD_REQUEST, "Заявката има непопълнено или неправилно поле.", Map.of());
+        return respond(HttpStatus.BAD_REQUEST, "The request has a missing or invalid field.", Map.of());
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiError> integrity(DataIntegrityViolationException e) {
-        log.warn("Нарушено ограничение в базата", e);
-        return respond(HttpStatus.CONFLICT, "Записът е променен междувременно. Опитайте пак.", Map.of());
+        log.warn("Database constraint violated", e);
+        return respond(HttpStatus.CONFLICT, "The record was changed in the meantime. Please try again.", Map.of());
     }
 
     private static ResponseEntity<ApiError> respond(HttpStatus status, String message, Map<String, String> fields) {

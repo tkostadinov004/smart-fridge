@@ -7,10 +7,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
-/**
- * Подрежда промените в едно домакинство една след друга.
- * Извиква се като първа стъпка в транзакцията, преди да се прочете каквото и да е друго.
- */
 @Component
 public class HouseholdGuard {
 
@@ -22,6 +18,6 @@ public class HouseholdGuard {
 
     @Transactional(propagation = Propagation.MANDATORY)
     public Household lock(Long householdId) {
-        return households.lockById(householdId).orElseThrow(() -> BusinessException.notFound("Домакинството"));
+        return households.lockById(householdId).orElseThrow(() -> BusinessException.notFound("Household"));
     }
 }

@@ -12,7 +12,6 @@ import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Продукт от общия каталог или добавен от домакинството. */
 @Entity
 @Table(name = "product")
 public class Product {
@@ -34,7 +33,6 @@ public class Product {
     private boolean ageRestricted;
     private String vessel = "BOX";
 
-    /** Алергените са записани като списък, разделен със запетаи. */
     public Set<Allergen> allergenSet() {
         if (allergens == null || allergens.isBlank()) {
             return Set.of();

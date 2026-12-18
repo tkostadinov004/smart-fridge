@@ -23,12 +23,10 @@ import java.security.SecureRandom;
 import java.time.Clock;
 import java.util.Locale;
 
-/** Регистрация, вход и данни за домакинството. */
 @Service
 @Transactional
 public class AccountService {
 
-    // Без букви и цифри, които се бъркат при преписване.
     private static final String CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     private static final SecureRandom RANDOM = new SecureRandom();
 
@@ -61,12 +59,12 @@ public class AccountService {
     public AuthUser register(Requests.Register request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (users.existsByEmail(email)) {
-            throw BusinessException.conflict("Вече има профил с този имейл. Влезте с него.");
+            throw BusinessException.conflict("An account with this email already exists. Please log in with it.");
         }
         boolean joining = request.inviteCode() != null && !request.inviteCode().isBlank();
         Household household = joining
                 ? households.findByInviteCode(request.inviteCode().trim().toUpperCase(Locale.ROOT))
-                .orElseThrow(() -> BusinessException.invalid("Няма домакинство с този код."))
+                .orElseThrow(() -> BusinessException.invalid("No household found with this code."))
                 : createHousehold(request);
 
         AppUser user = new AppUser();
@@ -79,8 +77,8 @@ public class AccountService {
         users.save(user);
 
         AuthUser auth = auth(user);
-        journal.audit(household.getId(), user.getDisplayName(), joining ? "Нов член" : "Създадено домакинство",
-                joining ? "Присъедини се с код за покана." : household.getName(), null);
+        journal.audit(household.getId(), user.getDisplayName(), joining ? "New member" : "Household created",
+                joining ? "Joined with an invite code." : household.getName(), null);
         if (!joining && request.sampleData()) {
             sampleData.fill(auth);
         }
@@ -92,13 +90,13 @@ public class AccountService {
         return users.findByEmail(request.email().trim().toLowerCase(Locale.ROOT))
                 .filter(user -> encoder.matches(request.password(), user.getPasswordHash()))
                 .map(AccountService::auth)
-                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "Грешен имейл или парола."));
+                .orElseThrow(() -> new BusinessException(HttpStatus.UNAUTHORIZED, "Incorrect email or password."));
     }
 
     @Transactional(readOnly = true)
     public Views.Me me(AuthUser auth) {
         AppUser user = users.findById(auth.id()).orElseThrow(() ->
-                new BusinessException(HttpStatus.UNAUTHORIZED, "Профилът вече не съществува."));
+                new BusinessException(HttpStatus.UNAUTHORIZED, "This account no longer exists."));
         Household household = households.findById(user.getHouseholdId()).orElseThrow();
         return new Views.Me(user.getId(), user.getDisplayName(), user.getEmail(), user.getRole(), household.getName(),
                 household.getAddress());
@@ -119,13 +117,13 @@ public class AccountService {
         Household household = households.findById(user.householdId()).orElseThrow();
         household.setName(request.name().trim());
         household.setAddress(request.address().trim());
-        journal.audit(user.householdId(), user.name(), "Променен адрес", household.getAddress(), null);
+        journal.audit(user.householdId(), user.name(), "Address changed", household.getAddress(), null);
     }
 
     private Household createHousehold(Requests.Register request) {
         if (request.householdName() == null || request.householdName().isBlank()
                 || request.address() == null || request.address().isBlank()) {
-            throw BusinessException.invalid("Въведете име на домакинството и адрес за доставка.");
+            throw BusinessException.invalid("Enter a household name and a delivery address.");
         }
         Household household = new Household();
         household.setName(request.householdName().trim());

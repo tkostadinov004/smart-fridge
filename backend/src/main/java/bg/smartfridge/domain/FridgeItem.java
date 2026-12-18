@@ -12,7 +12,6 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 
-/** Партида от продукт в хладилника със свой срок на годност. */
 @Entity
 @Table(name = "fridge_item")
 public class FridgeItem {

@@ -21,7 +21,6 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Примерно съдържание по желание при регистрация, за да има какво да се пробва веднага. */
 @Service
 @Transactional
 public class SampleData {
@@ -47,38 +46,38 @@ public class SampleData {
         Map<String, Product> catalog = products.findVisible(user.householdId()).stream()
                 .collect(Collectors.toMap(Product::getName, Function.identity()));
 
-        put(user, catalog.get("Прясно мляко"), "2", "Бяла поляна", 5);
-        put(user, catalog.get("Кисело мляко"), "4", "Горски дол", 12);
-        put(user, catalog.get("Краве сирене"), "0.6", "Стара кошара", 20);
-        put(user, catalog.get("Масло"), "1", "Бяла поляна", 40);
-        put(user, catalog.get("Яйца"), "8", "Весела кокошка", 14);
-        put(user, catalog.get("Пилешко филе"), "0.5", "Родопска ферма", 1);
-        put(user, catalog.get("Домати"), "1.2", "Полето", 4);
-        put(user, catalog.get("Краставици"), "0.8", "Полето", 5);
-        put(user, catalog.get("Хляб"), "1", "Топла пещ", 2);
-        put(user, catalog.get("Портокалов сок"), "1", "Сочен ден", 20);
-        put(user, catalog.get("Спагети"), "0.5", "Мелница", 300);
-        put(user, catalog.get("Доматено пюре"), "0.5", "Пловдивска градина", 200);
+        put(user, catalog.get("Fresh milk"), "2", "White Meadow", 5);
+        put(user, catalog.get("Yogurt"), "4", "Forest Dale", 12);
+        put(user, catalog.get("White cheese"), "0.6", "Old Barn", 20);
+        put(user, catalog.get("Butter"), "1", "White Meadow", 40);
+        put(user, catalog.get("Eggs"), "8", "Happy Hen", 14);
+        put(user, catalog.get("Chicken fillet"), "0.5", "Rhodope Farm", 1);
+        put(user, catalog.get("Tomatoes"), "1.2", "The Field", 4);
+        put(user, catalog.get("Cucumbers"), "0.8", "The Field", 5);
+        put(user, catalog.get("Bread"), "1", "Warm Oven", 2);
+        put(user, catalog.get("Orange juice"), "1", "Juicy Day", 20);
+        put(user, catalog.get("Spaghetti"), "0.5", "The Mill", 300);
+        put(user, catalog.get("Tomato purée"), "0.5", "Plovdiv Garden", 200);
 
-        rule(user, catalog.get("Прясно мляко"), "1", RefillMode.UP_TO, "3");
-        rule(user, catalog.get("Яйца"), "4", RefillMode.FIXED, "10");
-        rule(user, catalog.get("Кисело мляко"), "2", RefillMode.UP_TO, "6");
-        rule(user, catalog.get("Домати"), "0.5", RefillMode.UP_TO, "2");
-        rule(user, catalog.get("Масло"), "0", RefillMode.UP_TO, "1");
+        rule(user, catalog.get("Fresh milk"), "1", RefillMode.UP_TO, "3");
+        rule(user, catalog.get("Eggs"), "4", RefillMode.FIXED, "10");
+        rule(user, catalog.get("Yogurt"), "2", RefillMode.UP_TO, "6");
+        rule(user, catalog.get("Tomatoes"), "0.5", RefillMode.UP_TO, "2");
+        rule(user, catalog.get("Butter"), "0", RefillMode.UP_TO, "1");
 
-        recipe(user, "Шопска салата", "Нарежете зеленчуците, настържете сиренето отгоре.",
-                Map.of(catalog.get("Домати"), "0.5", catalog.get("Краставици"), "0.3", catalog.get("Краве сирене"), "0.15"));
-        recipe(user, "Палачинки", "Разбийте яйцата с млякото, добавете брашното и изпечете тънки палачинки.",
-                Map.of(catalog.get("Прясно мляко"), "0.5", catalog.get("Яйца"), "2", catalog.get("Брашно"), "0.25"));
-        recipe(user, "Спагети с доматен сос", "Сварете спагетите. Затоплете пюрето и смесете.",
-                Map.of(catalog.get("Спагети"), "0.25", catalog.get("Доматено пюре"), "0.25"));
+        recipe(user, "Shopska salad", "Chop the vegetables and grate the cheese on top.",
+                Map.of(catalog.get("Tomatoes"), "0.5", catalog.get("Cucumbers"), "0.3", catalog.get("White cheese"), "0.15"));
+        recipe(user, "Pancakes", "Whisk the eggs with the milk, add the flour and cook thin pancakes.",
+                Map.of(catalog.get("Fresh milk"), "0.5", catalog.get("Eggs"), "2", catalog.get("Flour"), "0.25"));
+        recipe(user, "Spaghetti with tomato sauce", "Boil the spaghetti. Heat the purée and mix.",
+                Map.of(catalog.get("Spaghetti"), "0.25", catalog.get("Tomato purée"), "0.25"));
 
         payments.topUp(user, new BigDecimal("150"), "sample");
     }
 
     private void put(AuthUser user, Product product, String quantity, String brand, int expiresInDays) {
         fridge.store(user.householdId(), product, new BigDecimal(quantity), brand,
-                LocalDate.now(clock).plusDays(expiresInDays), EventType.ADDED, user.name(), "Примерни данни");
+                LocalDate.now(clock).plusDays(expiresInDays), EventType.ADDED, user.name(), "Sample data");
     }
 
     private void rule(AuthUser user, Product product, String min, RefillMode mode, String amount) {

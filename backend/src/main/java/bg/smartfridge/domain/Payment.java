@@ -11,7 +11,6 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-/** Запис за всяко движение на пари. Ключът idempotencyKey е уникален в базата. */
 @Entity
 @Table(name = "payment")
 public class Payment {

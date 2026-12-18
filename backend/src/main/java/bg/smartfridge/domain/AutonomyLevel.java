@@ -1,10 +1,9 @@
 package bg.smartfridge.domain;
 
-/** Колко свобода има системата да плаща сама. */
 public enum AutonomyLevel {
-    MANUAL("Ръчно"),
-    SEMI_AUTO("Полуавтоматично"),
-    AUTONOMOUS("Автономно");
+    MANUAL("Manual"),
+    SEMI_AUTO("Semi-automatic"),
+    AUTONOMOUS("Autonomous");
 
     private final String label;
 

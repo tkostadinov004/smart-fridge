@@ -16,7 +16,6 @@ import java.util.Map;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
-/** Каталогът: общите продукти и тези, които домакинството си е добавило. */
 @Service
 public class ProductService {
 
@@ -41,7 +40,7 @@ public class ProductService {
         boolean exists = products.findVisible(user.householdId()).stream()
                 .anyMatch(product -> product.getName().equalsIgnoreCase(request.name().trim()));
         if (exists) {
-            throw BusinessException.conflict("„" + request.name().trim() + "“ вече е в каталога.");
+            throw BusinessException.conflict("\"" + request.name().trim() + "\" is already in the catalog.");
         }
         Product product = new Product();
         product.setHouseholdId(user.householdId());

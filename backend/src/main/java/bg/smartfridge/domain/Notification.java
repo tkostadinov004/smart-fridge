@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** Известие. dedupeKey пази да не се праща едно и също два пъти. */
 @Entity
 @Table(name = "notification")
 public class Notification {

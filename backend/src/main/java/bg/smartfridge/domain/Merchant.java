@@ -8,7 +8,6 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
-/** Онлайн търговец (симулиран). */
 @Entity
 @Table(name = "merchant")
 public class Merchant {

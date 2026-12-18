@@ -19,7 +19,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
-/** Поръчки: преглед, промяна, одобрение, доставка, връщане. */
 @RestController
 @RequestMapping("/api/orders")
 public class OrderController {

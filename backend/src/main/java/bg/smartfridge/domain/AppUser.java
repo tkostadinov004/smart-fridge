@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** Потребител. Принадлежи на точно едно домакинство. */
 @Entity
 @Table(name = "app_user")
 public class AppUser {

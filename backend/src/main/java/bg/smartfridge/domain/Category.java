@@ -1,17 +1,16 @@
 package bg.smartfridge.domain;
 
-/** Категория продукти. */
 public enum Category {
-    DAIRY("Млечни"),
-    EGGS("Яйца"),
-    MEAT_FISH("Месо и риба"),
-    FRUIT_VEG("Плодове и зеленчуци"),
-    BAKERY("Хляб и тестени"),
-    PANTRY("Основни продукти"),
-    DRINKS("Напитки"),
-    SWEETS("Сладки"),
-    ALCOHOL("Алкохол"),
-    OTHER("Други");
+    DAIRY("Dairy"),
+    EGGS("Eggs"),
+    MEAT_FISH("Meat and fish"),
+    FRUIT_VEG("Fruit and vegetables"),
+    BAKERY("Bread and pastry"),
+    PANTRY("Pantry staples"),
+    DRINKS("Drinks"),
+    SWEETS("Sweets"),
+    ALCOHOL("Alcohol"),
+    OTHER("Other");
 
     private final String label;
 

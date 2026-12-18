@@ -71,7 +71,7 @@ function NewProductForm({ name: initialName, onCreated, onBack }: {
 }) {
   const [name, setName] = useState(initialName);
   const [category, setCategory] = useState<Category>("OTHER");
-  const [unit, setUnit] = useState("бр.");
+  const [unit, setUnit] = useState("pcs");
   const [shelfLife, setShelfLife] = useState("7");
   const create = useAction(() =>
     api.post<Product>("/products", { name, category, unit, shelfLifeDays: parseNumber(shelfLife), barcode: null }));
@@ -93,9 +93,9 @@ function NewProductForm({ name: initialName, onCreated, onBack }: {
         </Field>
         <Field label="Мярка">
           <select value={unit} onChange={(event) => setUnit(event.target.value)}>
-            <option value="бр.">брой</option>
-            <option value="л">литър</option>
-            <option value="кг">килограм</option>
+            <option value="pcs">брой</option>
+            <option value="l">литър</option>
+            <option value="kg">килограм</option>
           </select>
         </Field>
       </div>

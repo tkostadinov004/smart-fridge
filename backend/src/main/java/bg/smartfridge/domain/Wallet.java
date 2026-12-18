@@ -8,7 +8,6 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
-/** Виртуален портфейл. Наличното е балансът без блокираните суми. */
 @Entity
 @Table(name = "wallet")
 public class Wallet {

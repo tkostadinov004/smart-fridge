@@ -45,4 +45,4 @@ export function parseNumber(text: string): number {
 export const toInput = (value: number | null | undefined) => (value == null ? "" : String(value).replace(".", ","));
 
 /** Обичайната стъпка при вадене според мярката. */
-export const stepFor = (unit: string) => (unit === "бр." ? 1 : unit === "л" ? 0.5 : 0.25);
+export const stepFor = (unit: string) => (unit === "pcs" ? 1 : unit === "l" ? 0.5 : 0.25);

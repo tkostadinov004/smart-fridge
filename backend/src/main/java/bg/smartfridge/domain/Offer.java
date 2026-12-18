@@ -10,7 +10,6 @@ import jakarta.persistence.Table;
 
 import java.math.BigDecimal;
 
-/** Оферта: марка и разфасовка на продукт при даден търговец. */
 @Entity
 @Table(name = "offer")
 public class Offer {

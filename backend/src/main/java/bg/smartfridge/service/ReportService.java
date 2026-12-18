@@ -28,7 +28,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-/** Разходи, известия и журнал. */
 @Service
 @Transactional(readOnly = true)
 public class ReportService {
@@ -119,7 +118,7 @@ public class ReportService {
                     line.getPackPrice().multiply(BigDecimal.valueOf(packs)), BigDecimal::add);
         }
         if (!delivered || order.getChargedTotal().signum() > 0) {
-            byCategory.merge("Доставка", order.getDeliveryFee(), BigDecimal::add);
+            byCategory.merge("Delivery", order.getDeliveryFee(), BigDecimal::add);
         }
     }
 }

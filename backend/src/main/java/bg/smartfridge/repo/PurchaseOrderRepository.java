@@ -22,7 +22,6 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
     @Query("select o from PurchaseOrder o join fetch o.merchant where o.householdId = :hid and o.status in :statuses order by o.id")
     List<PurchaseOrder> findByStatuses(@Param("hid") Long householdId, @Param("statuses") Collection<OrderStatus> statuses);
 
-    /** Поръчки, платени след даден момент: основа за бюджетите и за засичане на аномалии. */
     @Query("select o from PurchaseOrder o where o.householdId = :hid and o.placedAt >= :since and o.status in :statuses order by o.id")
     List<PurchaseOrder> findPlacedSince(@Param("hid") Long householdId, @Param("since") Instant since, @Param("statuses") Collection<OrderStatus> statuses);
 

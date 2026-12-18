@@ -23,7 +23,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 
-/** Преглед и редакция на поръчки, преди да са платени. */
 @Service
 public class OrderService {
 
@@ -62,7 +61,6 @@ public class OrderService {
                 line.getPackSize(), line.getPackPrice(), line.getPacks(), line.getDeliveredPacks(),
                 line.getRefundedPacks(), line.getReason())).toList();
         List<Views.CheckView> checks = order.getChecks().stream()
-                // Нарушените правила са първи, останалите са в реда, в който се проверяват.
                 .sorted(Comparator.comparing(OrderCheck::isPassed).thenComparing(OrderCheck::getCode))
                 .map(check -> new Views.CheckView(check.getCode(), check.isPassed(), check.getMessage())).toList();
         return new Views.OrderView(summary(order), order.getDecisionNote(), order.getFailureNote(),
@@ -72,17 +70,13 @@ public class OrderService {
                 payments.findByOrderIdOrderById(orderId).stream().map(ReportService::paymentView).toList());
     }
 
-    /**
-     * Променя броя опаковки. 0 маха реда. Правилата се проверяват наново, така че поръчка, която е щяла да тръгне сама,
-     * може да премине към чакане на одобрение.
-     */
     @Transactional
     public void edit(AuthUser user, Long orderId, Map<Long, Integer> packs) {
         user.requireOwner();
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
         if (!order.getStatus().isPending()) {
-            throw BusinessException.conflict("Поръчката вече е платена и не може да се променя.");
+            throw BusinessException.conflict("The order has already been paid and cannot be changed.");
         }
         for (OrderLine line : new ArrayList<>(order.getLines())) {
             int count = packs.getOrDefault(line.getId(), line.getPacks());
@@ -100,11 +94,11 @@ public class OrderService {
             }
         }
         if (order.getLines().isEmpty()) {
-            throw BusinessException.invalid("Поръчката трябва да има поне един продукт. Ако не я искате, откажете я.");
+            throw BusinessException.invalid("The order must contain at least one product. If you do not want it, cancel it.");
         }
         BigDecimal subtotal = order.getLines().stream().map(OrderLine::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (subtotal.compareTo(order.getMerchant().getMinOrder()) < 0) {
-            throw BusinessException.invalid("Минималната поръчка при " + order.getMerchant().getName() + " е "
+            throw BusinessException.invalid("The minimum order at " + order.getMerchant().getName() + " is "
                     + Texts.money(order.getMerchant().getMinOrder()) + ".");
         }
         order.setSubtotal(subtotal);
@@ -119,15 +113,14 @@ public class OrderService {
             if (wasScheduled) {
                 order.setReviewUntil(reviewUntil);
             } else {
-                // Който е чакал човек, продължава да чака човек.
                 order.setStatus(OrderStatus.AWAITING_APPROVAL);
                 order.setReviewUntil(null);
-                order.setDecisionNote("Променена от " + user.name() + ". Плаща се след одобрение.");
+                order.setDecisionNote("Changed by " + user.name() + ". Paid after approval.");
             }
         }
         order.setFailureNote(null);
-        journal.audit(user.householdId(), user.name(), "Променена поръчка",
-                "Нова сума: " + Texts.money(order.getTotal()) + ".", orderId);
+        journal.audit(user.householdId(), user.name(), "Order changed",
+                "New total: " + Texts.money(order.getTotal()) + ".", orderId);
     }
 
     private static Views.OrderSummary summary(PurchaseOrder order) {
@@ -138,6 +131,6 @@ public class OrderService {
 
     private PurchaseOrder find(Long householdId, Long orderId) {
         return orders.findByIdAndHouseholdId(orderId, householdId)
-                .orElseThrow(() -> BusinessException.notFound("Поръчката"));
+                .orElseThrow(() -> BusinessException.notFound("Order"));
     }
 }

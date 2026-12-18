@@ -23,44 +23,42 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
-/** Заявките към API-то с правилата за валидност. Съобщенията се показват директно на потребителя. */
 public final class Requests {
 
-    private static final String QUANTITY_MESSAGE = "Въведете количество между 0,001 и 1000.";
-    private static final String MONEY_MESSAGE = "Въведете сума между 0 и 10 000 €.";
+    private static final String QUANTITY_MESSAGE = "Enter a quantity between 0.001 and 1000.";
+    private static final String MONEY_MESSAGE = "Enter an amount between 0 and 10,000 €.";
 
     private Requests() {
     }
 
-    /** С inviteCode потребителят се присъединява към съществуващо домакинство, без него създава ново. */
     public record Register(
-            @NotBlank(message = "Въведете име.") @Size(max = 80) String name,
-            @NotBlank(message = "Въведете имейл.") @Size(max = 200)
-            @Pattern(regexp = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+", message = "Имейлът не изглежда валиден.") String email,
-            @NotNull(message = "Въведете парола.") @Size(min = 8, max = 72, message = "Паролата трябва да е поне 8 знака.") String password,
+            @NotBlank(message = "Enter a name.") @Size(max = 80) String name,
+            @NotBlank(message = "Enter an email.") @Size(max = 200)
+            @Pattern(regexp = "[^@\\s]+@[^@\\s]+\\.[^@\\s]+", message = "The email does not look valid.") String email,
+            @NotNull(message = "Enter a password.") @Size(min = 8, max = 72, message = "The password must be at least 8 characters long.") String password,
             @Size(max = 120) String householdName,
             @Size(max = 300) String address,
             @Size(max = 12) String inviteCode,
             boolean sampleData) {
     }
 
-    public record Login(@NotBlank(message = "Въведете имейл.") String email,
-                        @NotBlank(message = "Въведете парола.") String password) {
+    public record Login(@NotBlank(message = "Enter an email.") String email,
+                        @NotBlank(message = "Enter a password.") String password) {
     }
 
-    public record UpdateHousehold(@NotBlank(message = "Въведете име.") @Size(max = 120) String name,
-                                  @NotBlank(message = "Въведете адрес.") @Size(max = 300) String address,
-                                  @NotBlank(message = "Потвърдете с паролата си.") String password) {
+    public record UpdateHousehold(@NotBlank(message = "Enter a name.") @Size(max = 120) String name,
+                                  @NotBlank(message = "Enter an address.") @Size(max = 300) String address,
+                                  @NotBlank(message = "Confirm with your password.") String password) {
     }
 
-    public record NewProduct(@NotBlank(message = "Въведете име на продукта.") @Size(max = 120) String name,
-                             @NotNull(message = "Изберете категория.") Category category,
-                             @NotNull @Pattern(regexp = "л|кг|бр\\.", message = "Изберете мярка.") String unit,
+    public record NewProduct(@NotBlank(message = "Enter the product name.") @Size(max = 120) String name,
+                             @NotNull(message = "Choose a category.") Category category,
+                             @NotNull @Pattern(regexp = "l|kg|pcs", message = "Choose a unit.") String unit,
                              @Min(1) @Max(3650) int shelfLifeDays,
                              @Size(max = 20) String barcode) {
     }
 
-    public record AddToFridge(@NotNull(message = "Изберете продукт.") Long productId,
+    public record AddToFridge(@NotNull(message = "Choose a product.") Long productId,
                               @NotNull(message = QUANTITY_MESSAGE) @DecimalMin(value = "0.001", message = QUANTITY_MESSAGE)
                               @DecimalMax(value = "1000", message = QUANTITY_MESSAGE) BigDecimal quantity,
                               @Size(max = 80) String brand,
@@ -79,10 +77,10 @@ public final class Requests {
                                LocalDate expiresOn) {
     }
 
-    public record SaveRule(@NotNull(message = "Въведете минимум.") @DecimalMin(value = "0", message = QUANTITY_MESSAGE)
+    public record SaveRule(@NotNull(message = "Enter a minimum.") @DecimalMin(value = "0", message = QUANTITY_MESSAGE)
                            @DecimalMax(value = "1000", message = QUANTITY_MESSAGE) BigDecimal minQuantity,
                            @NotNull RefillMode refillMode,
-                           @NotNull(message = "Въведете количество за зареждане.")
+                           @NotNull(message = "Enter a refill quantity.")
                            @DecimalMin(value = "0", message = QUANTITY_MESSAGE)
                            @DecimalMax(value = "1000", message = QUANTITY_MESSAGE) BigDecimal refillAmount,
                            @DecimalMin(value = "0.01", message = MONEY_MESSAGE) @DecimalMax(value = "10000", message = MONEY_MESSAGE)
@@ -104,25 +102,23 @@ public final class Requests {
                              @NotNull Set<Long> allowedMerchantIds,
                              @NotNull Set<Category> allowedCategories,
                              @NotNull Set<Allergen> avoidedAllergens,
-                             @NotBlank(message = "Потвърдете с паролата си.") String password) {
+                             @NotBlank(message = "Confirm with your password.") String password) {
     }
 
-    /** @param cardId идентификатор на тестова карта; нужен е само при плащане с карта */
-    public record ChangePayment(@NotNull(message = "Изберете начин на плащане.") PaymentType type,
+    public record ChangePayment(@NotNull(message = "Choose a payment method.") PaymentType type,
                                 String cardId,
-                                @NotBlank(message = "Потвърдете с паролата си.") String password) {
+                                @NotBlank(message = "Confirm with your password.") String password) {
     }
 
-    public record GiveMandate(@NotBlank(message = "Потвърдете с паролата си.") String password) {
+    public record GiveMandate(@NotBlank(message = "Confirm with your password.") String password) {
     }
 
     public record Vacation(LocalDate until) {
     }
 
-    /** @param requestId създава се от клиента веднъж за всяко намерение и пази от двойно зареждане */
-    public record TopUp(@NotNull(message = "Въведете сума.") @DecimalMin(value = "1", message = "Най-малката сума е 1 €.")
-                        @DecimalMax(value = "1000", message = "Най-голямата сума е 1000 €.")
-                        @Digits(integer = 4, fraction = 2, message = "Сумата може да има до 2 знака след запетаята.") BigDecimal amount,
+    public record TopUp(@NotNull(message = "Enter an amount.") @DecimalMin(value = "1", message = "The minimum amount is 1 €.")
+                        @DecimalMax(value = "1000", message = "The maximum amount is 1000 €.")
+                        @Digits(integer = 4, fraction = 2, message = "The amount can have at most 2 decimal places.") BigDecimal amount,
                         @NotBlank @Size(max = 60) String requestId) {
     }
 
@@ -139,34 +135,33 @@ public final class Requests {
     }
 
     public record Refund(@NotNull @Valid List<LinePacks> lines,
-                         @NotBlank(message = "Опишете причината.") @Size(max = 200) String reason,
+                         @NotBlank(message = "Describe the reason.") @Size(max = 200) String reason,
                          @NotBlank @Size(max = 60) String requestId) {
     }
 
-    public record OrderNow(@DecimalMin(value = "1", message = "Сумата за пазара трябва да е поне 1 €.")
+    public record OrderNow(@DecimalMin(value = "1", message = "The shopping amount must be at least 1 €.")
                            @DecimalMax(value = "10000", message = MONEY_MESSAGE) BigDecimal maxTotal) {
     }
 
-    public record AddToList(@NotNull(message = "Изберете продукт.") Long productId,
+    public record AddToList(@NotNull(message = "Choose a product.") Long productId,
                             @NotNull(message = QUANTITY_MESSAGE) @DecimalMin(value = "0.001", message = QUANTITY_MESSAGE)
                             @DecimalMax(value = "1000", message = QUANTITY_MESSAGE) BigDecimal quantity,
                             @Size(max = 200) String note) {
     }
 
-    public record Ingredient(@NotNull(message = "Изберете продукт за всяка съставка.") Long productId,
+    public record Ingredient(@NotNull(message = "Choose a product for each ingredient.") Long productId,
                              @NotNull(message = QUANTITY_MESSAGE) @DecimalMin(value = "0.001", message = QUANTITY_MESSAGE)
                              @DecimalMax(value = "1000", message = QUANTITY_MESSAGE) BigDecimal quantity) {
     }
 
-    public record SaveRecipe(@NotBlank(message = "Въведете име на рецептата.") @Size(max = 120) String name,
+    public record SaveRecipe(@NotBlank(message = "Enter the recipe name.") @Size(max = 120) String name,
                              @Size(max = 4000) String instructions,
-                             @NotNull @Valid @Size(min = 1, message = "Добавете поне една съставка.") List<Ingredient> ingredients) {
+                             @NotNull @Valid @Size(min = 1, message = "Add at least one ingredient.") List<Ingredient> ingredients) {
     }
 
-    /** Попълва се или recipeId, или productId с количество. */
     public record Plan(Long recipeId, Long productId,
                        @DecimalMin(value = "0.001", message = QUANTITY_MESSAGE)
                        @DecimalMax(value = "1000", message = QUANTITY_MESSAGE) BigDecimal quantity,
-                       @NotNull(message = "Изберете дата.") LocalDate plannedFor) {
+                       @NotNull(message = "Choose a date.") LocalDate plannedFor) {
     }
 }

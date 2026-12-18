@@ -12,7 +12,6 @@ import jakarta.persistence.Table;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Ред от поръчка. Цената е тази към момента на поръчване. */
 @Entity
 @Table(name = "order_line")
 public class OrderLine {
@@ -47,7 +46,6 @@ public class OrderLine {
         return packSize.multiply(BigDecimal.valueOf(packs));
     }
 
-    /** Цена за литър, килограм или брой. */
     public BigDecimal unitPrice() {
         return packPrice.divide(packSize, 2, RoundingMode.HALF_UP);
     }

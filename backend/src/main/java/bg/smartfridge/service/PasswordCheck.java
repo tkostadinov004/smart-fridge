@@ -7,7 +7,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
-/** Допълнително потвърждение при промяна на лимити, начин на плащане, съгласие или адрес. */
 @Component
 public class PasswordCheck {
 
@@ -22,7 +21,7 @@ public class PasswordCheck {
     public void confirm(AuthUser user, String password) {
         String hash = users.findById(user.id()).orElseThrow().getPasswordHash();
         if (!encoder.matches(password, hash)) {
-            throw new BusinessException(HttpStatus.FORBIDDEN, "Паролата не е вярна. Промяната не е записана.");
+            throw new BusinessException(HttpStatus.FORBIDDEN, "Incorrect password. The change was not saved.");
         }
     }
 }

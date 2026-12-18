@@ -15,14 +15,9 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
-/**
- * Проверява поръчка спрямо границите на домакинството. Връща резултат за всяко правило, не само за нарушените,
- * защото същият списък се показва като обяснение към покупката. Няма достъп до базата.
- */
 @Component
 public class RuleEngine {
 
-    /** Поръчка над толкова пъти средната се приема за необичайна. */
     private static final BigDecimal UNUSUAL_FACTOR = BigDecimal.valueOf(3);
     private static final int MIN_HISTORY = 3;
     private static final int REPEATED_IN_A_DAY = 2;
@@ -34,42 +29,42 @@ public class RuleEngine {
         List<Result> results = new ArrayList<>();
         if (order.automatic() && policy.getAutonomyLevel() != AutonomyLevel.MANUAL) {
             results.add(policy.isMandateActive()
-                    ? pass(CheckCode.MANDATE, "Има активно съгласие за автоматични плащания.")
-                    : fail(CheckCode.MANDATE, "Няма активно съгласие за автоматични плащания."));
+                    ? pass(CheckCode.MANDATE, "There is active consent for automatic payments.")
+                    : fail(CheckCode.MANDATE, "There is no active consent for automatic payments."));
         }
         results.add(policy.getAllowedMerchantIds().contains(order.merchantId())
-                ? pass(CheckCode.MERCHANT, order.merchantName() + " е разрешен търговец.")
-                : fail(CheckCode.MERCHANT, order.merchantName() + " не е сред разрешените търговци."));
+                ? pass(CheckCode.MERCHANT, order.merchantName() + " is an allowed merchant.")
+                : fail(CheckCode.MERCHANT, order.merchantName() + " is not among the allowed merchants."));
 
         results.add(lines(order, CheckCode.CATEGORY, line -> !policy.getAllowedCategories().contains(line.category()),
-                "Всички категории са разрешени.", line -> "„" + line.product() + "“ е от неразрешена категория ("
+                "All categories are allowed.", line -> "\"" + line.product() + "\" is in a category that is not allowed ("
                         + line.category().label() + ")."));
         results.add(lines(order, CheckCode.AGE_RESTRICTED, OrderFacts.Line::ageRestricted,
-                "Няма продукти с възрастово ограничение.",
-                line -> "„" + line.product() + "“ е с възрастово ограничение и не се купува автоматично."));
+                "No age-restricted products.",
+                line -> "\"" + line.product() + "\" is age-restricted and is not bought automatically."));
         if (!policy.getAvoidedAllergens().isEmpty()) {
             results.add(lines(order, CheckCode.ALLERGEN,
                     line -> line.allergens().stream().anyMatch(policy.getAvoidedAllergens()::contains),
-                    "Няма алергени, които избягвате.",
-                    line -> "„" + line.product() + "“ съдържа " + line.allergens().stream()
+                    "No allergens you avoid.",
+                    line -> "\"" + line.product() + "\" contains " + line.allergens().stream()
                             .filter(policy.getAvoidedAllergens()::contains).map(Allergen::label).sorted()
                             .collect(Collectors.joining(", ")) + "."));
         }
         results.add(lines(order, CheckCode.MAX_PRICE,
                 line -> line.maxUnitPrice() != null && line.unitPrice().compareTo(line.maxUnitPrice()) > 0,
-                "Цените са под зададените тавани.",
-                line -> "„" + line.product() + "“ струва " + perUnit(line.unitPrice(), line.unit()) + " при таван "
+                "Prices are below the set caps.",
+                line -> "\"" + line.product() + "\" costs " + perUnit(line.unitPrice(), line.unit()) + " with a cap of "
                         + perUnit(line.maxUnitPrice(), line.unit()) + "."));
         results.add(lines(order, CheckCode.PRICE_RISE, line -> increasePct(line) > policy.getMaxPriceIncreasePct(),
-                "Няма поскъпване над " + policy.getMaxPriceIncreasePct() + "% спрямо последната покупка.",
-                line -> "„" + line.product() + "“ е поскъпнал с " + increasePct(line) + "% спрямо последната покупка (допуснато: "
+                "No price increase over " + policy.getMaxPriceIncreasePct() + "% compared to the last purchase.",
+                line -> "\"" + line.product() + "\" went up by " + increasePct(line) + "% compared to the last purchase (allowed: "
                         + policy.getMaxPriceIncreasePct() + "%)."));
 
-        results.add(limit(CheckCode.ORDER_LIMIT, "Сумата", order.total(), "лимита за поръчка", policy.getOrderLimit()));
-        results.add(limit(CheckCode.DAILY_BUDGET, "Похарченото днес с тази поръчка",
-                order.spentToday().add(order.total()), "дневния бюджет", policy.getDailyBudget()));
-        results.add(limit(CheckCode.MONTHLY_BUDGET, "Похарченото този месец с тази поръчка",
-                order.spentThisMonth().add(order.total()), "месечния бюджет", policy.getMonthlyBudget()));
+        results.add(limit(CheckCode.ORDER_LIMIT, "The total", order.total(), "the order limit", policy.getOrderLimit()));
+        results.add(limit(CheckCode.DAILY_BUDGET, "Spending today including this order",
+                order.spentToday().add(order.total()), "the daily budget", policy.getDailyBudget()));
+        results.add(limit(CheckCode.MONTHLY_BUDGET, "Spending this month including this order",
+                order.spentThisMonth().add(order.total()), "the monthly budget", policy.getMonthlyBudget()));
         results.add(anomaly(order));
         return results;
     }
@@ -77,18 +72,18 @@ public class RuleEngine {
     private Result anomaly(OrderFacts order) {
         for (OrderFacts.Line line : order.lines()) {
             if (line.ordersLastDay() >= REPEATED_IN_A_DAY) {
-                return fail(CheckCode.ANOMALY, "„" + line.product() + "“ вече е поръчван " + line.ordersLastDay()
-                        + " пъти през последното денонощие.");
+                return fail(CheckCode.ANOMALY, "\"" + line.product() + "\" has already been ordered " + line.ordersLastDay()
+                        + " times in the last 24 hours.");
             }
         }
         if (order.previousTotals().size() >= MIN_HISTORY) {
             BigDecimal average = order.previousTotals().stream().reduce(BigDecimal.ZERO, BigDecimal::add)
                     .divide(BigDecimal.valueOf(order.previousTotals().size()), 2, RoundingMode.HALF_UP);
             if (order.total().compareTo(average.multiply(UNUSUAL_FACTOR)) > 0) {
-                return fail(CheckCode.ANOMALY, "Сумата е необичайно голяма: средната ви поръчка е " + Texts.money(average) + ".");
+                return fail(CheckCode.ANOMALY, "The total is unusually large: your average order is " + Texts.money(average) + ".");
             }
         }
-        return pass(CheckCode.ANOMALY, "Поръчката не се отличава от обичайните.");
+        return pass(CheckCode.ANOMALY, "The order is in line with your usual orders.");
     }
 
     private static int increasePct(OrderFacts.Line line) {
@@ -107,7 +102,7 @@ public class RuleEngine {
 
     private static Result limit(CheckCode code, String what, BigDecimal amount, String limitName, BigDecimal limit) {
         boolean within = amount.compareTo(limit) <= 0;
-        String text = what + " (" + Texts.money(amount) + ") " + (within ? "е в рамките на " : "надвишава ")
+        String text = what + " (" + Texts.money(amount) + ") " + (within ? "is within " : "exceeds ")
                 + limitName + " (" + Texts.money(limit) + ").";
         return new Result(code, within, text);
     }

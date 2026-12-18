@@ -1,13 +1,12 @@
 package bg.smartfridge.domain;
 
-/** Алерген, който домакинството може да избягва. */
 public enum Allergen {
-    GLUTEN("глутен"),
-    MILK("мляко"),
-    EGGS("яйца"),
-    NUTS("ядки"),
-    FISH("риба"),
-    SOY("соя");
+    GLUTEN("gluten"),
+    MILK("milk"),
+    EGGS("eggs"),
+    NUTS("nuts"),
+    FISH("fish"),
+    SOY("soy");
 
     private final String label;
 

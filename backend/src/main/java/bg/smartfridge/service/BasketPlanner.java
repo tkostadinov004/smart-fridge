@@ -15,17 +15,9 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/**
- * Сравнява търговците за една и съща нужда. За всеки продукт избира най-евтината оферта сред приетите марки,
- * а търговеца избира по покритие и после по крайна цена с доставката. Няма достъп до базата.
- */
 @Component
 public class BasketPlanner {
 
-    /**
-     * @param brands   приети марки; празно означава „без значение“
-     * @param priority по-малкото число е по-важно; използва се, когато сумата за пазара е ограничена
-     */
     public record Need(Product product, BigDecimal quantity, Set<String> brands, String reason, int priority) {
     }
 
@@ -49,7 +41,6 @@ public class BasketPlanner {
         }
     }
 
-    /** Оферти от всички търговци, подредени от най-добрата. */
     public List<Quote> quotes(Collection<Need> needs, Collection<Offer> offers, Collection<Merchant> merchants) {
         return merchants.stream().map(merchant -> quote(needs, offers, merchant))
                 .sorted(Comparator.comparing(Quote::canOrder).reversed()
@@ -62,10 +53,6 @@ public class BasketPlanner {
         return quotes(needs, offers, merchants).stream().filter(Quote::canOrder).findFirst();
     }
 
-    /**
-     * Най-добрата оферта в рамките на обща сума. Всеки търговец се съкращава поотделно, защото този, който покрива
-     * всичко, може да падне под своята минимална поръчка.
-     */
     public Optional<Quote> bestWithin(Collection<Need> needs, Collection<Offer> offers, Collection<Merchant> merchants,
                                       BigDecimal maxTotal) {
         return merchants.stream().map(merchant -> trimTo(quote(needs, offers, merchant), maxTotal))
@@ -73,7 +60,6 @@ public class BasketPlanner {
                 .min(Comparator.comparing((Quote quote) -> quote.missing().size()).thenComparing(Quote::total));
     }
 
-    /** Маха най-маловажните продукти, докато крайната сума влезе в зададения таван. */
     private static Quote trimTo(Quote quote, BigDecimal maxTotal) {
         List<Pick> kept = new ArrayList<>(quote.picks());
         kept.sort(Comparator.comparingInt((Pick pick) -> pick.need().priority()).thenComparing(Pick::cost));

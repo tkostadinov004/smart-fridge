@@ -30,7 +30,7 @@ public class SecurityConfig {
     public SecurityConfig(@Value("${app.jwt.secret}") String secret) {
         byte[] bytes = secret.getBytes(StandardCharsets.UTF_8);
         if (bytes.length < 32) {
-            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) трябва да е поне 32 знака.");
+            throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least 32 characters long.");
         }
         this.key = new SecretKeySpec(bytes, "HmacSHA256");
     }
@@ -38,7 +38,6 @@ public class SecurityConfig {
     @Bean
     public SecurityFilterChain api(HttpSecurity http) throws Exception {
         return http
-                // Токенът се праща в заглавка, а не в бисквитка, затова CSRF защита не е нужна.
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests

@@ -16,7 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
-/** Списък за пазаруване и сравнение на търговците. */
 @RestController
 @RequestMapping("/api/shopping")
 public class ShoppingController {

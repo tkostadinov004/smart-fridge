@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 
-/** Напомняния за изтичащи продукти и планирани ястия. Всяко се праща по веднъж. */
 @Service
 public class ReminderService {
 
@@ -36,17 +35,17 @@ public class ReminderService {
         LocalDate today = LocalDate.now(clock);
         for (FridgeItem item : items.findExpiring(householdId, today.plusDays(EXPIRY_WARNING_DAYS))) {
             boolean expired = item.getExpiresOn().isBefore(today);
-            String name = "„" + item.getProduct().getName() + "“";
+            String name = "\"" + item.getProduct().getName() + "\"";
             journal.notifyOnce(householdId, NotificationType.EXPIRY,
-                    expired ? name + " е с изтекъл срок" : name + " изтича скоро",
-                    Texts.quantity(item.getQuantity(), item.getProduct().getUnit()) + ", срок на годност " + Texts.date(item.getExpiresOn()) + ".",
+                    expired ? name + " has expired" : name + " expires soon",
+                    Texts.quantity(item.getQuantity(), item.getProduct().getUnit()) + ", best before " + Texts.date(item.getExpiresOn()) + ".",
                     (expired ? "expired-" : "expiring-") + item.getId());
         }
         for (PlannedUse plan : plans.findByHouseholdIdAndStatusOrderByPlannedFor(householdId, PlanStatus.PLANNED)) {
             if (!plan.getPlannedFor().isAfter(today)) {
                 String title = plan.getRecipe() != null ? plan.getRecipe().getName() : plan.getProduct().getName();
-                journal.notifyOnce(householdId, NotificationType.PLAN, "За днес: " + title,
-                        "Отбележете го като готово, за да се извадят продуктите от хладилника.", "plan-" + plan.getId());
+                journal.notifyOnce(householdId, NotificationType.PLAN, "For today: " + title,
+                        "Mark it as done to remove the products from the fridge.", "plan-" + plan.getId());
             }
         }
     }

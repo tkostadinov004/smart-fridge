@@ -8,7 +8,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/** Запис в журнала за решение или действие. */
 @Entity
 @Table(name = "audit_entry")
 public class AuditEntry {

@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Каталог с продукти. */
 @RestController
 @RequestMapping("/api/products")
 public class ProductController {

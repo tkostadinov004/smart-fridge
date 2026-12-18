@@ -2,13 +2,13 @@ spring:
   application:
     name: smart-fridge
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5432/smartfridge}
+    url: ${DB_URL:jdbc:postgresql://localhost:5433/smartfridge}
     username: ${DB_USER:fridge}
     password: ${DB_PASSWORD:fridge}
   jpa:
     open-in-view: false
     hibernate:
-      ddl-auto: none          # схемата се управлява от Flyway
+      ddl-auto: none
     properties:
       hibernate.jdbc.time_zone: UTC
   flyway:
@@ -20,12 +20,11 @@ server:
 app:
   time-zone: ${APP_TIME_ZONE:Europe/Sofia}
   jwt:
-    # Поне 32 знака. Стойността по подразбиране е само за локална разработка.
     secret: ${JWT_SECRET:local-development-secret-change-me-please-0123456789}
     ttl-hours: 12
   scheduler:
     enabled: true
-    tick-ms: 10000            # изпращане на поръчки с изтекъл прозорец за преглед
-    housekeeping-ms: 900000   # срокове на годност, планирани рецепти, отложени продукти
+    tick-ms: 10000
+    housekeeping-ms: 900000
   simulation:
-    ship-after-seconds: 60    # след колко време симулираният търговец изпраща поръчката
+    ship-after-seconds: 60

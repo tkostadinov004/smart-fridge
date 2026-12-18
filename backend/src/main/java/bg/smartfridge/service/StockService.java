@@ -30,7 +30,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 
-/** Изчислява текущите наличности. Не променя нищо. */
 @Service
 @Transactional(readOnly = true)
 public class StockService {
@@ -56,7 +55,6 @@ public class StockService {
         return levels(householdId, Set.of());
     }
 
-    /** @param ignoredOrderIds поръчки, които да не се броят за „на път“ */
     public List<StockLevel> levels(Long householdId, Collection<Long> ignoredOrderIds) {
         Map<Long, Product> products = new TreeMap<>();
         Map<Long, List<FridgeItem>> batches = new HashMap<>();
@@ -102,7 +100,6 @@ public class StockService {
                 first.merge(event.getProduct().getId(), event.getOccurredAt(), (a, b) -> a.isBefore(b) ? a : b);
             }
         }
-        // Под три дни история е твърде малко за прогноза.
         used.keySet().removeIf(id -> Duration.between(first.get(id), now).toDays() < 3);
         used.replaceAll((id, total) -> total.divide(
                 BigDecimal.valueOf(Math.max(1, Duration.between(first.get(id), now).toDays())), 4, RoundingMode.HALF_UP));

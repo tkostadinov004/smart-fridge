@@ -2,7 +2,6 @@ package bg.smartfridge.service;
 
 import org.springframework.http.HttpStatus;
 
-/** Очаквана грешка с текст, който потребителят може да прочете. Отменя текущата транзакция. */
 public class BusinessException extends RuntimeException {
 
     private final HttpStatus status;
@@ -13,7 +12,7 @@ public class BusinessException extends RuntimeException {
     }
 
     public static BusinessException notFound(String what) {
-        return new BusinessException(HttpStatus.NOT_FOUND, what + " не съществува или не е от вашето домакинство.");
+        return new BusinessException(HttpStatus.NOT_FOUND, what + " does not exist or does not belong to your household.");
     }
 
     public static BusinessException conflict(String message) {

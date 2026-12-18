@@ -17,10 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 
-/**
- * Движение на пари по поръчка: блокиране, таксуване, освобождаване, връщане. Всяка операция се записва с уникален
- * ключ. Ако същата операция опита да се запише втори път, базата отказва и цялата транзакция се отменя.
- */
 @Service
 public class PaymentService {
 
@@ -41,7 +37,6 @@ public class PaymentService {
         this.clock = clock;
     }
 
-    /** Зарежда портфейла. Повторена заявка със същия requestId не добавя сумата втори път. */
     @Transactional
     public void topUp(AuthUser user, BigDecimal amount, String requestId) {
         user.requireOwner();
@@ -53,7 +48,7 @@ public class PaymentService {
         Wallet wallet = wallet(user.householdId());
         wallet.setBalance(wallet.getBalance().add(amount));
         record(user.householdId(), null, PaymentOperation.TOP_UP, PaymentType.WALLET, amount, key, null);
-        journal.audit(user.householdId(), user.name(), "Зареждане на портфейла", Texts.money(amount), null);
+        journal.audit(user.householdId(), user.name(), "Wallet top-up", Texts.money(amount), null);
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
@@ -65,25 +60,23 @@ public class PaymentService {
             case WALLET -> {
                 Wallet wallet = wallet(order.getHouseholdId());
                 if (wallet.available().compareTo(amount) < 0) {
-                    throw new PaymentDeclinedException("В портфейла има " + Texts.money(wallet.available())
-                            + ", а поръчката е за " + Texts.money(amount) + ".");
+                    throw new PaymentDeclinedException("The wallet has " + Texts.money(wallet.available())
+                            + ", but the order is for " + Texts.money(amount) + ".");
                 }
                 wallet.setHeld(wallet.getHeld().add(amount));
             }
             case CARD -> {
                 if (policy.getCardToken() == null) {
-                    throw new PaymentDeclinedException("Няма добавена карта.");
+                    throw new PaymentDeclinedException("No card has been added.");
                 }
                 order.setPaymentRef(provider.authorize(policy.getCardToken(), amount, key));
             }
             case CASH -> {
-                // Плаща се при доставка, няма какво да се блокира.
             }
         }
         record(order, PaymentOperation.AUTHORIZE, amount, key);
     }
 
-    /** Таксува реално доставеното и освобождава остатъка. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void capture(PurchaseOrder order, BigDecimal charged) {
         String key = key(order, "capture");
@@ -109,7 +102,6 @@ public class PaymentService {
         record(order, PaymentOperation.VOID, order.getTotal(), key);
     }
 
-    /** Дали връщането с този requestId вече е направено (повторно натискане или мрежов проблем). */
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean isRefunded(PurchaseOrder order, String requestId) {
         return payments.findByIdempotencyKey(key(order, "refund-" + requestId)).isPresent();
@@ -127,7 +119,6 @@ public class PaymentService {
         record(order, PaymentOperation.REFUND, amount, key);
     }
 
-    /** Отказаният опит също остава в историята. Пише се в отделна транзакция, след отмяната на плащането. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void recordDecline(PurchaseOrder order, PaymentType method, String message) {
         Payment payment = payment(order.getHouseholdId(), order.getId(), PaymentOperation.AUTHORIZE, method,
@@ -138,7 +129,7 @@ public class PaymentService {
     }
 
     private Wallet wallet(Long householdId) {
-        return wallets.findByHouseholdId(householdId).orElseThrow(() -> BusinessException.notFound("Портфейлът"));
+        return wallets.findByHouseholdId(householdId).orElseThrow(() -> BusinessException.notFound("Wallet"));
     }
 
     private static String key(PurchaseOrder order, String operation) {

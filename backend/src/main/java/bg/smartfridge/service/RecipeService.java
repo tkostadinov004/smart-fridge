@@ -25,7 +25,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Рецепти и планирана консумация. Готвенето вади всички съставки наведнъж или никоя. */
 @Service
 @Transactional
 public class RecipeService {
@@ -65,7 +64,6 @@ public class RecipeService {
         }).toList();
     }
 
-    /** @param recipeId null създава нова рецепта */
     public void save(AuthUser user, Long recipeId, Requests.SaveRecipe request) {
         guard.lock(user.householdId());
         Recipe recipe = recipeId == null ? new Recipe() : find(user, recipeId);
@@ -77,7 +75,7 @@ public class RecipeService {
         for (Requests.Ingredient item : request.ingredients()) {
             Product product = product(user, item.productId());
             if (!seen.add(product.getId())) {
-                throw BusinessException.invalid("„" + product.getName() + "“ е добавен два пъти.");
+                throw BusinessException.invalid("\"" + product.getName() + "\" was added twice.");
             }
             RecipeIngredient ingredient = new RecipeIngredient();
             ingredient.setProduct(product);
@@ -98,7 +96,6 @@ public class RecipeService {
         cook(user, find(user, recipeId));
     }
 
-    /** Добавя в списъка само това, което не достига за рецептата. */
     public void addMissingToList(AuthUser user, Long recipeId) {
         guard.lock(user.householdId());
         Recipe recipe = find(user, recipeId);
@@ -107,7 +104,7 @@ public class RecipeService {
             BigDecimal missing = ingredient.getQuantity()
                     .subtract(available.getOrDefault(ingredient.getProduct().getId(), BigDecimal.ZERO));
             if (missing.signum() > 0) {
-                shopping.put(user, ingredient.getProduct(), missing, "за " + recipe.getName());
+                shopping.put(user, ingredient.getProduct(), missing, "for " + recipe.getName());
             }
         }
     }
@@ -126,7 +123,7 @@ public class RecipeService {
     public void plan(AuthUser user, Requests.Plan request) {
         guard.lock(user.householdId());
         if (request.plannedFor().isBefore(LocalDate.now(clock))) {
-            throw BusinessException.invalid("Изберете днешна или бъдеща дата.");
+            throw BusinessException.invalid("Choose today or a future date.");
         }
         PlannedUse plan = new PlannedUse();
         plan.setHouseholdId(user.householdId());
@@ -139,7 +136,7 @@ public class RecipeService {
             plan.setProduct(product(user, request.productId()));
             plan.setQuantity(request.quantity());
         } else {
-            throw BusinessException.invalid("Изберете рецепта или продукт с количество.");
+            throw BusinessException.invalid("Choose a recipe or a product with a quantity.");
         }
         plans.save(plan);
     }
@@ -153,7 +150,7 @@ public class RecipeService {
         if (plan.getRecipe() != null) {
             cook(user, plan.getRecipe());
         } else {
-            fridge.take(user, plan.getProduct().getId(), plan.getQuantity(), EventType.CONSUMED, "По план");
+            fridge.take(user, plan.getProduct().getId(), plan.getQuantity(), EventType.CONSUMED, "As planned");
         }
         plan.setStatus(PlanStatus.DONE);
     }
@@ -172,11 +169,11 @@ public class RecipeService {
                 .filter(item -> available.getOrDefault(item.getProduct().getId(), BigDecimal.ZERO).compareTo(item.getQuantity()) < 0)
                 .map(item -> item.getProduct().getName()).collect(Collectors.joining(", "));
         if (!missing.isEmpty()) {
-            throw BusinessException.conflict("За „" + recipe.getName() + "“ не достигат: " + missing + ".");
+            throw BusinessException.conflict("For \"" + recipe.getName() + "\" the following are missing: " + missing + ".");
         }
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
             fridge.take(user, ingredient.getProduct().getId(), ingredient.getQuantity(), EventType.CONSUMED,
-                    "Рецепта: " + recipe.getName());
+                    "Recipe: " + recipe.getName());
         }
     }
 
@@ -187,16 +184,16 @@ public class RecipeService {
 
     private Product product(AuthUser user, Long productId) {
         return products.findVisibleById(user.householdId(), productId)
-                .orElseThrow(() -> BusinessException.notFound("Продуктът"));
+                .orElseThrow(() -> BusinessException.notFound("Product"));
     }
 
     private Recipe find(AuthUser user, Long recipeId) {
         return recipes.findByIdAndHouseholdId(recipeId, user.householdId())
-                .orElseThrow(() -> BusinessException.notFound("Рецептата"));
+                .orElseThrow(() -> BusinessException.notFound("Recipe"));
     }
 
     private PlannedUse findPlan(AuthUser user, Long planId) {
         return plans.findByIdAndHouseholdId(planId, user.householdId())
-                .orElseThrow(() -> BusinessException.notFound("Планът"));
+                .orElseThrow(() -> BusinessException.notFound("Plan"));
     }
 }

@@ -16,10 +16,6 @@ public interface HouseholdRepository extends JpaRepository<Household, Long> {
 
     Optional<Household> findByInviteCode(String inviteCode);
 
-    /**
-     * Заключва домакинството за края на транзакцията. Всяка операция, която променя наличности, поръчки
-     * или пари, започва с това заключване, така че за едно домакинство те се изпълняват една след друга.
-     */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select h from Household h where h.id = :id")
     Optional<Household> lockById(@Param("id") Long id);

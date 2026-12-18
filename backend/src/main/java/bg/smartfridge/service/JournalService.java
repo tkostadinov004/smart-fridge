@@ -12,13 +12,11 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 
-/** Известия и журнал. Записват се в транзакцията на самото действие, така че не могат да се разминат с него. */
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
 public class JournalService {
 
-    /** Името, с което системата подписва собствените си действия. */
-    public static final String SYSTEM = "Системата";
+    public static final String SYSTEM = "System";
 
     private final NotificationRepository notifications;
     private final AuditEntryRepository audit;
@@ -45,7 +43,6 @@ public class JournalService {
         save(householdId, type, title, body, orderId, null);
     }
 
-    /** Праща известието само веднъж за дадения ключ. */
     public void notifyOnce(Long householdId, NotificationType type, String title, String body, String key) {
         if (!notifications.existsByHouseholdIdAndDedupeKey(householdId, key)) {
             save(householdId, type, title, body, null, key);

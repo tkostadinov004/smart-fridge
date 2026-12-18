@@ -27,7 +27,6 @@ import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-/** Решава дали поръчка тръгва сама или чака одобрение, и записва защо. */
 @Service
 @Transactional
 public class OrderDecider {
@@ -47,7 +46,6 @@ public class OrderDecider {
         this.clock = clock;
     }
 
-    /** Изчислява наново проверките и задава статуса AWAITING_APPROVAL или SCHEDULED. */
     public void decide(PurchaseOrder order, Policy policy) {
         List<RuleEngine.Result> results = engine.check(facts(order), policy);
         order.getChecks().clear();
@@ -64,10 +62,10 @@ public class OrderDecider {
             int minutes = policy.getReviewWindowMinutes();
             order.setStatus(OrderStatus.SCHEDULED);
             order.setReviewUntil(clock.instant().plus(Duration.ofMinutes(minutes)));
-            order.setDecisionNote("Ниво „" + policy.getAutonomyLevel().label() + "“: всички правила са спазени"
+            order.setDecisionNote("Level \"" + policy.getAutonomyLevel().label() + "\": all rules are satisfied"
                     + (policy.getAutonomyLevel() == AutonomyLevel.SEMI_AUTO
-                    ? " и сумата е до " + Texts.money(policy.getSemiAutoLimit()) : "")
-                    + ", затова тръгва без одобрение.");
+                    ? " and the total is at most " + Texts.money(policy.getSemiAutoLimit()) : "")
+                    + ", so it proceeds without approval.");
         } else {
             order.setStatus(OrderStatus.AWAITING_APPROVAL);
             order.setReviewUntil(null);
@@ -75,12 +73,10 @@ public class OrderDecider {
         }
     }
 
-    /** Похарчено и блокирано от началото на деня. */
     public BigDecimal spentToday(Long householdId) {
         return spentSince(householdId, LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant());
     }
 
-    /** Похарчено и блокирано от началото на месеца. */
     public BigDecimal spentThisMonth(Long householdId) {
         return spentSince(householdId, LocalDate.now(clock).withDayOfMonth(1).atStartOfDay(clock.getZone()).toInstant());
     }
@@ -90,19 +86,17 @@ public class OrderDecider {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
-    /** Колко струва поръчката на бюджета: таксуваното без върнатото, а преди доставка блокираната сума. */
     public static BigDecimal netCost(PurchaseOrder order) {
         BigDecimal cost = order.getStatus() == OrderStatus.DELIVERED ? order.getChargedTotal() : order.getTotal();
         return cost.subtract(order.getRefundedTotal());
     }
 
-    /** Причината поръчката да чака човек, или null, ако може да тръгне сама. */
     private static String blocker(PurchaseOrder order, Policy policy, List<RuleEngine.Result> results) {
         if (order.getOrigin() == OrderOrigin.MANUAL) {
-            return "Създадена от човек. Плаща се след одобрение.";
+            return "Created by a person. Paid after approval.";
         }
         if (policy.getAutonomyLevel() == AutonomyLevel.MANUAL) {
-            return "Ниво „Ръчно“: всяка поръчка чака одобрение.";
+            return "Level \"Manual\": every order waits for approval.";
         }
         String failed = results.stream().filter(result -> !result.passed()).map(RuleEngine.Result::message)
                 .collect(Collectors.joining(" "));
@@ -111,8 +105,8 @@ public class OrderDecider {
         }
         if (policy.getAutonomyLevel() == AutonomyLevel.SEMI_AUTO
                 && order.getTotal().compareTo(policy.getSemiAutoLimit()) > 0) {
-            return "Ниво „Полуавтоматично“: сумата е над " + Texts.money(policy.getSemiAutoLimit())
-                    + ", затова чака одобрение.";
+            return "Level \"Semi-automatic\": the total is over " + Texts.money(policy.getSemiAutoLimit())
+                    + ", so it waits for approval.";
         }
         return null;
     }

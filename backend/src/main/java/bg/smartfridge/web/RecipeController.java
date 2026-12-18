@@ -20,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
-/** Рецепти и планирана консумация. */
 @RestController
 @RequestMapping("/api")
 public class RecipeController {

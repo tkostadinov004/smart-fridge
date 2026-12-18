@@ -21,7 +21,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Set;
 
-/** Отговорите на API-то. Съответстват на типовете във frontend/src/api/types.ts. */
 public final class Views {
 
     private Views() {
@@ -55,7 +54,6 @@ public final class Views {
                             LocalDate nearestExpiry, Integer daysLeft, RuleView rule, List<Batch> batches) {
     }
 
-    /** @param newOrderIds поръчки, които промяната е задействала */
     public record FridgeChange(List<Long> newOrderIds) {
     }
 
