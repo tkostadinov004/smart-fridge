@@ -1,15 +1,28 @@
-// Типовете отговарят на backend/src/main/java/bg/smartfridge/web/Views.java
-
 export type Role = "OWNER" | "MEMBER";
 export type Category =
-  | "DAIRY" | "EGGS" | "MEAT_FISH" | "FRUIT_VEG" | "BAKERY" | "PANTRY" | "DRINKS" | "SWEETS" | "ALCOHOL" | "OTHER";
+  | "DAIRY"
+  | "EGGS"
+  | "MEAT_FISH"
+  | "FRUIT_VEG"
+  | "BAKERY"
+  | "PANTRY"
+  | "DRINKS"
+  | "SWEETS"
+  | "ALCOHOL"
+  | "OTHER";
 export type Allergen = "GLUTEN" | "MILK" | "EGGS" | "NUTS" | "FISH" | "SOY";
 export type AutonomyLevel = "MANUAL" | "SEMI_AUTO" | "AUTONOMOUS";
 export type GroupingMode = "IMMEDIATE" | "GROUPED";
 export type PaymentType = "WALLET" | "CARD" | "CASH";
 export type RefillMode = "UP_TO" | "FIXED";
 export type OrderStatus =
-  | "AWAITING_APPROVAL" | "SCHEDULED" | "PAYMENT_FAILED" | "PAID" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+  | "AWAITING_APPROVAL"
+  | "SCHEDULED"
+  | "PAYMENT_FAILED"
+  | "PAID"
+  | "SHIPPED"
+  | "DELIVERED"
+  | "CANCELLED";
 export type VesselShape = "CARTON" | "BOTTLE" | "JAR" | "TRAY" | "BAG" | "BOX";
 
 export interface Me {
@@ -191,7 +204,13 @@ export interface Recipe {
   id: number;
   name: string;
   instructions: string | null;
-  ingredients: { productId: number; product: string; unit: string; quantity: number; available: number }[];
+  ingredients: {
+    productId: number;
+    product: string;
+    unit: string;
+    quantity: number;
+    available: number;
+  }[];
   ready: boolean;
 }
 

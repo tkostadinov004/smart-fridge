@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>bg.smartfridge</groupId>
+    <groupId>bg.sofia.uni.fmi</groupId>
     <artifactId>smart-fridge</artifactId>
     <version>1.0.0</version>
     <name>smart-fridge</name>

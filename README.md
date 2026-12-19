@@ -67,7 +67,7 @@ cd frontend && npm run typecheck
                               └─ OrderExecutionService.deliver()   таксуване + хладилник, в една транзакция
 ```
 
-Back-end пакетите (`backend/src/main/java/bg/smartfridge`):
+Back-end пакетите (`backend/src/main/java/bg/sofia/uni/fmi/smartfridge`):
 
 | Пакет | Съдържание |
 |---|---|
