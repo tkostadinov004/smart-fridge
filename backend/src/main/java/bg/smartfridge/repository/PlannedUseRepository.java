@@ -1,0 +1,16 @@
+package bg.smartfridge.repository;
+
+import bg.smartfridge.model.recipe.PlanStatus;
+import bg.smartfridge.model.recipe.PlannedUse;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface PlannedUseRepository extends JpaRepository<PlannedUse, Long> {
+
+    List<PlannedUse> findByHouseholdIdAndStatusOrderByPlannedFor(Long householdId, PlanStatus status);
+
+    Optional<PlannedUse> findByIdAndHouseholdId(Long id, Long householdId);
+}

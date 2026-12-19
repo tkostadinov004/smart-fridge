@@ -60,12 +60,26 @@ cd frontend && npm run typecheck
 вадене от хладилника
    └─ ReplenishmentService   кои продукти са на минимума, какво вече пътува, незабавно или групово
         └─ BasketPlanner     най-евтина оферта по продукт, най-добър търговец с доставката
-             └─ OrderDecider + RuleEngine   проверява правилата и пази обяснението
+             └─ OrderDecisionService + RuleEngine   проверява правилата и пази обяснението
                   ├─ SCHEDULED           тръгва сама след времето за преглед
                   └─ AWAITING_APPROVAL   чака собственика
-                        └─ OrderExecutor.place()    склад + блокиране на сумата, в една транзакция
-                              └─ OrderExecutor.deliver()   таксуване + хладилник, в една транзакция
+                        └─ OrderExecutionService.place()    склад + блокиране на сумата, в една транзакция
+                              └─ OrderExecutionService.deliver()   таксуване + хладилник, в една транзакция
 ```
+
+Back-end пакетите (`backend/src/main/java/bg/smartfridge`):
+
+| Пакет | Съдържание |
+|---|---|
+| `controller`, `controller/common` | REST контролери, `ExceptionHandlers`, `CurrentUser` |
+| `dto/input`, `dto/output` | Тела на заявките (с валидация) и на отговорите |
+| `response` | `AuthResponse`, `ErrorResponse` |
+| `service/contract`, `service` | Интерфейси на услугите и техните `…Impl` |
+| `service/engine`, `service/common`, `service/provider` | `RuleEngine` и `BasketPlanner`, заключване и парола, `PaymentProvider` |
+| `model` | JPA обекти и изброявания, по области |
+| `repository` | Spring Data репозиторита |
+| `exception` | Изключения по области; `ExceptionHandlers` ги превръща в HTTP статус |
+| `config`, `scheduler`, `utils` | Настройки, планирани задачи, помощни класове и съобщения |
 
 | Гаранция | Как е постигната |
 |---|---|
