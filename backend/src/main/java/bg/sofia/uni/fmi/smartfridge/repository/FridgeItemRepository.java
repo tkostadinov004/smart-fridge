@@ -12,14 +12,34 @@ import java.util.Optional;
 
 public interface FridgeItemRepository extends JpaRepository<FridgeItem, Long> {
 
+    /**
+     * Returns all batches in the fridge of a household, with their products.
+     *
+     * @param householdId the id of the household
+     * @return a list of {@link FridgeItem}
+     */
     @Query("select i from FridgeItem i join fetch i.product where i.householdId = :hid order by i.id")
     List<FridgeItem> findByHousehold(@Param("hid") Long householdId);
 
+    /**
+     * Returns the batches of a product in the fridge of a household.
+     *
+     * @param householdId the id of the household
+     * @param productId   the id of the product
+     * @return a list of {@link FridgeItem}
+     */
     @Query("select i from FridgeItem i join fetch i.product where i.householdId = :hid and i.product.id = :pid order by i.id")
     List<FridgeItem> findByProduct(@Param("hid") Long householdId, @Param("pid") Long productId);
 
     Optional<FridgeItem> findByIdAndHouseholdId(Long id, Long householdId);
 
+    /**
+     * Returns the batches that expire on or before a date, the earliest first.
+     *
+     * @param householdId the id of the household
+     * @param until       the last expiry date, inclusive
+     * @return a list of {@link FridgeItem}
+     */
     @Query("select i from FridgeItem i join fetch i.product where i.householdId = :hid and i.expiresOn <= :until order by i.expiresOn")
     List<FridgeItem> findExpiring(@Param("hid") Long householdId, @Param("until") LocalDate until);
 }

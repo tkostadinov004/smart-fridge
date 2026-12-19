@@ -18,6 +18,12 @@ import java.time.Duration;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * Runs the automatic steps of the system in the background.
+ *
+ * <p>Enabled with {@code app.scheduler.enabled=true}. A failing step is logged and does not stop the steps for
+ * other records.</p>
+ */
 @Component
 @ConditionalOnProperty(name = "app.scheduler.enabled", havingValue = "true")
 public class AutomationJob {
@@ -42,12 +48,19 @@ public class AutomationJob {
         this.shipAfter = Duration.ofSeconds(shipAfterSeconds);
     }
 
+    /**
+     * Places the scheduled orders whose review time has passed and marks paid orders as sent once
+     * {@code app.simulation.ship-after-seconds} have passed since payment.
+     */
     @Scheduled(fixedDelayString = "${app.scheduler.tick-ms}")
     public void advanceOrders() {
         forEach(orders.findDueIds(OrderStatus.SCHEDULED, clock.instant()), flow::placeScheduled);
         forEach(orders.findPlacedBefore(OrderStatus.PAID, clock.instant().minus(shipAfter)), flow::ship);
     }
 
+    /**
+     * Sends the expiry and plan reminders and checks the stock of every household.
+     */
     @Scheduled(fixedDelayString = "${app.scheduler.housekeeping-ms}")
     public void housekeeping() {
         forEach(households.findAllIds(), id -> {

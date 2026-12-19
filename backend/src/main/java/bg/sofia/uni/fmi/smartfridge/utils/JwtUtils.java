@@ -27,6 +27,15 @@ public class JwtUtils {
         this.ttl = Duration.ofHours(ttlHours);
     }
 
+    /**
+     * Issues an access token for a user.
+     *
+     * <p>The token is signed with HS256 and contains the id of the user as subject and the household, the name and
+     * the role as claims.</p>
+     *
+     * @param user the user
+     * @return the signed token
+     */
     public String issue(AuthUser user) {
         Instant now = clock.instant();
         JwtClaimsSet claims = JwtClaimsSet.builder()

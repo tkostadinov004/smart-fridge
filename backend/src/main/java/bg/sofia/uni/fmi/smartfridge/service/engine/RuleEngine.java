@@ -16,6 +16,12 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+/**
+ * Checks an order against the rules of the household.
+ *
+ * <p>The engine has no state and does not access the database: everything it needs is passed as
+ * {@link OrderFacts} and {@link Policy}.</p>
+ */
 @Component
 public class RuleEngine {
 
@@ -23,9 +29,26 @@ public class RuleEngine {
     private static final int MIN_HISTORY = 3;
     private static final int REPEATED_IN_A_DAY = 2;
 
+    /**
+     * The result of one rule check.
+     *
+     * @param code    the {@link CheckCode} of the rule
+     * @param passed  whether the order satisfies the rule
+     * @param message an explanation of the result
+     */
     public record Result(CheckCode code, boolean passed, String message) {
     }
 
+    /**
+     * Runs every rule check on an order.
+     *
+     * <p>The consent check runs only for automatic orders when the autonomy level is not manual. The allergen check
+     * runs only when the household avoids some allergens. Every other check always runs. Limits are inclusive.</p>
+     *
+     * @param order  the {@link OrderFacts} of the order
+     * @param policy the policy of the household
+     * @return a list of {@link Result}, one per check that ran
+     */
     public List<Result> check(OrderFacts order, Policy policy) {
         List<Result> results = new ArrayList<>();
         if (order.automatic() && policy.getAutonomyLevel() != AutonomyLevel.MANUAL) {

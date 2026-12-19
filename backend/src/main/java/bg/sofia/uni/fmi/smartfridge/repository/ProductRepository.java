@@ -11,9 +11,22 @@ import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long> {
 
+    /**
+     * Returns the common catalog together with the products of a household, by name.
+     *
+     * @param householdId the id of the household
+     * @return a list of {@link Product}
+     */
     @Query("select p from Product p where p.householdId is null or p.householdId = :hid order by p.name")
     List<Product> findVisible(@Param("hid") Long householdId);
 
+    /**
+     * Finds a product that is in the common catalog or belongs to a household.
+     *
+     * @param householdId the id of the household
+     * @param id          the id of the product
+     * @return the product, or an empty {@link Optional} if the household cannot see it
+     */
     @Query("select p from Product p where p.id = :id and (p.householdId is null or p.householdId = :hid)")
     Optional<Product> findVisibleById(@Param("hid") Long householdId, @Param("id") Long id);
 }

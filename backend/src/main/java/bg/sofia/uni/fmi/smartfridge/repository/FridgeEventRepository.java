@@ -11,6 +11,13 @@ import java.util.List;
 
 public interface FridgeEventRepository extends JpaRepository<FridgeEvent, Long> {
 
+    /**
+     * Returns the fridge events of a household since a moment, newest first, with their products.
+     *
+     * @param householdId the id of the household
+     * @param since       the earliest moment, inclusive
+     * @return a list of {@link FridgeEvent}
+     */
     @Query("select e from FridgeEvent e join fetch e.product where e.householdId = :hid and e.occurredAt >= :since order by e.id desc")
     List<FridgeEvent> findSince(@Param("hid") Long householdId, @Param("since") Instant since);
 }

@@ -9,6 +9,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Serializes the changes to a household.
+ *
+ * <p>Every operation that changes the data of a household locks the household row first, so that concurrent
+ * requests and the scheduler cannot interleave.</p>
+ */
 @Component
 public class HouseholdGuard {
 
@@ -18,6 +24,13 @@ public class HouseholdGuard {
         this.households = households;
     }
 
+    /**
+     * Locks a household for writing until the end of the current transaction.
+     *
+     * @param householdId the id of the household
+     * @return the locked {@link Household}
+     * @throws HouseholdNotFoundException if the household does not exist
+     */
     @Transactional(propagation = Propagation.MANDATORY)
     public Household lock(Long householdId) {
         return households.lockById(householdId).orElseThrow(() -> new HouseholdNotFoundException(ExceptionMessages.Household.householdNotFound()));

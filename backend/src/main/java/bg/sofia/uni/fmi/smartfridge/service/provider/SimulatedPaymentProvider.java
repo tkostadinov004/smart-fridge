@@ -11,6 +11,12 @@ import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * {@link PaymentProvider} that simulates a bank with three test cards.
+ *
+ * <p>The card {@code ok} accepts every payment, {@code limited} declines payments over 20 € and
+ * {@code declined} declines every payment. Capturing, releasing and refunding always succeed.</p>
+ */
 @Component
 public class SimulatedPaymentProvider implements PaymentProvider {
 

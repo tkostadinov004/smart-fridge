@@ -8,6 +8,9 @@ import bg.sofia.uni.fmi.smartfridge.utils.messages.ExceptionMessages;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
+/**
+ * Asks for the password again before sensitive changes.
+ */
 @Component
 public class PasswordCheck {
 
@@ -19,6 +22,13 @@ public class PasswordCheck {
         this.encoder = encoder;
     }
 
+    /**
+     * Checks that a password belongs to the user.
+     *
+     * @param user     the logged-in user
+     * @param password the password to check
+     * @throws WrongPasswordException if the password is wrong
+     */
     public void confirm(AuthUser user, String password) {
         String hash = users.findById(user.id()).orElseThrow().getPasswordHash();
         if (!encoder.matches(password, hash)) {

@@ -6,3 +6,5 @@ dist/
 *.iml
 .env
 .DS_Store
+*.ipr
+*.iws
