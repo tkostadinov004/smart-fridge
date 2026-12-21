@@ -26,7 +26,7 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
       <div className="dialog-body">
         <header className="dialog-header">
           <h2 id={titleId}>{title}</h2>
-          <button type="button" className="icon-button" aria-label="Затвори" onClick={onClose}>
+          <button type="button" className="icon-button" aria-label="Close" onClick={onClose}>
             <CloseIcon />
           </button>
         </header>
@@ -36,7 +36,6 @@ export function Dialog({ title, onClose, children }: { title: string; onClose: (
   );
 }
 
-/** Потвърждение с парола при промяна на пари, лимити, съгласие или адрес. */
 export function PasswordDialog({ title, text, action, onConfirm, onClose }: {
   title: string;
   text: string;
@@ -65,13 +64,13 @@ export function PasswordDialog({ title, text, action, onConfirm, onClose }: {
     <Dialog title={title} onClose={onClose}>
       <form onSubmit={submit} className="stack">
         <p>{text}</p>
-        <Field label="Вашата парола" error={error}>
+        <Field label="Your password" error={error}>
           <input type="password" autoComplete="current-password" autoFocus required value={password}
             onChange={(event) => setPassword(event.target.value)} />
         </Field>
         <div className="actions">
           <button className="button" disabled={busy || !password}>{action}</button>
-          <button type="button" className="button button-quiet" onClick={onClose}>Назад</button>
+          <button type="button" className="button button-quiet" onClick={onClose}>Back</button>
         </div>
       </form>
     </Dialog>

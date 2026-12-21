@@ -13,7 +13,6 @@ const client = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 2000,
-      // Отказ от сървъра няма да се промени при повторен опит, за разлика от прекъсната връзка.
       retry: (attempt, error) => attempt < 2 && !(error instanceof ApiError && error.status >= 400 && error.status < 500),
     },
   },

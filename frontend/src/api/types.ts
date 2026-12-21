@@ -92,7 +92,6 @@ export interface Stock {
   batches: Batch[];
 }
 
-/** Поръчките, които едно действие в хладилника е задействало. */
 export interface FridgeChange {
   newOrderIds: number[];
 }

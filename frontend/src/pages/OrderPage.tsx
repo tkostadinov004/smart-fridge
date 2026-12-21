@@ -28,10 +28,10 @@ function Details({ order, me }: { order: Order; me: Me }) {
   const [dialog, setDialog] = useState<"cancel" | "deliver" | "refund" | null>(null);
 
   const approve = useAction(() => api.post<Order>(`/orders/${summary.id}/approve`), {
-    success: (result) => result.failureNote ?? `Поръчка №${summary.id} е одобрена.`,
+    success: (result) => result.failureNote ?? `Order #${summary.id} approved.`,
   });
   const edit = useAction((changes: Packs) => api.put<Order>(`/orders/${summary.id}`, { lines: linePacks(changes) }), {
-    success: "Поръчката е променена.",
+    success: "Order updated.",
   });
   const paymentType = summary.paymentType ?? policy?.paymentType;
 
@@ -39,8 +39,8 @@ function Details({ order, me }: { order: Order; me: Me }) {
     <>
       <header className="page-header">
         <div>
-          <h1>Поръчка №{summary.id}</h1>
-          <p>{summary.merchant}, {summary.origin === "AUTO" ? "създадена автоматично" : "създадена от човек"} {dateTime(summary.createdAt)}</p>
+          <h1>Order #{summary.id}</h1>
+          <p>{summary.merchant}, {summary.origin === "AUTO" ? "created automatically" : "created by a person"} {dateTime(summary.createdAt)}</p>
         </div>
         <Status order={summary} />
       </header>
@@ -48,20 +48,20 @@ function Details({ order, me }: { order: Order; me: Me }) {
       {order.failureNote && pending && (
         <p className="notice notice-error">
           {order.failureNote}{" "}
-          {summary.status === "PAYMENT_FAILED" && <>Опит {order.paymentAttempts} от 3. <Link to="/money">Към портфейла</Link></>}
+          {summary.status === "PAYMENT_FAILED" && <>Attempt {order.paymentAttempts} of 3. <Link to="/money">Go to wallet</Link></>}
         </p>
       )}
 
       <div className="columns">
         <div className="stack-wide">
           <section className="panel">
-            <h2>Продукти</h2>
+            <h2>Products</h2>
             <ul className="rows">
               {order.lines.map((line) => (
                 <li key={line.id}>
                   <span className="rows-main">
                     <strong>{line.product}</strong>
-                    <small>{line.brand}, {amount(line.packSize, line.unit)} за {money(line.packPrice)}</small>
+                    <small>{line.brand}, {amount(line.packSize, line.unit)} for {money(line.packPrice)}</small>
                     <small>{line.reason}</small>
                   </span>
                   {packs && pending
@@ -74,8 +74,8 @@ function Details({ order, me }: { order: Order; me: Me }) {
             {packs && pending ? (
               <div className="actions">
                 <button type="button" className="button" disabled={edit.isPending}
-                  onClick={() => edit.mutate(packs, { onSuccess: () => setPacks(null) })}>Запази промените</button>
-                <button type="button" className="button button-quiet" onClick={() => setPacks(null)}>Назад</button>
+                  onClick={() => edit.mutate(packs, { onSuccess: () => setPacks(null) })}>Save changes</button>
+                <button type="button" className="button button-quiet" onClick={() => setPacks(null)}>Back</button>
               </div>
             ) : <Totals order={order} />}
           </section>
@@ -83,30 +83,30 @@ function Details({ order, me }: { order: Order; me: Me }) {
           {pending && owner && !packs && (
             <section className="approve">
               <div>
-                <strong>{summary.status === "SCHEDULED" ? "Ще тръгне сама, но можете да я пуснете веднага." : "Ще сте ли на адреса за доставката?"}</strong>
-                <p>{me.address}, до {order.deliveryHours} ч след изпращането. {paymentType && `Плащане: ${PAYMENT_TYPES[paymentType].toLowerCase()}.`}</p>
+                <strong>{summary.status === "SCHEDULED" ? "It will go out on its own, but you can send it right away." : "Will you be at the address for the delivery?"}</strong>
+                <p>{me.address}, within {order.deliveryHours} h of shipping. {paymentType && `Payment: ${PAYMENT_TYPES[paymentType].toLowerCase()}.`}</p>
               </div>
               <div className="actions">
                 <button type="button" className="button button-approve" disabled={approve.isPending} onClick={() => approve.mutate()}>
-                  {summary.status === "PAYMENT_FAILED" ? "Опитай плащането пак" : `Одобри ${money(summary.total)}`}
+                  {summary.status === "PAYMENT_FAILED" ? "Retry payment" : `Approve ${money(summary.total)}`}
                 </button>
-                <button type="button" className="button button-quiet" onClick={() => setPacks({})}>Промени</button>
-                <button type="button" className="button button-quiet" onClick={() => setDialog("cancel")}>Откажи или отложи</button>
+                <button type="button" className="button button-quiet" onClick={() => setPacks({})}>Edit</button>
+                <button type="button" className="button button-quiet" onClick={() => setDialog("cancel")}>Cancel or postpone</button>
               </div>
             </section>
           )}
-          {pending && !owner && <p className="notice">Само собственикът може да одобри или промени поръчката.</p>}
+          {pending && !owner && <p className="notice">Only the owner can approve or change the order.</p>}
 
           {inTransit && (
             <section className="approve">
               <div>
-                <strong>Доставката дойде?</strong>
-                <p>Проверете какво е в плика. Таксува се само полученото, а продуктите влизат в хладилника.</p>
+                <strong>Has the delivery arrived?</strong>
+                <p>Check what's in the bag. Only what you received is charged, and the products go into the fridge.</p>
               </div>
               <div className="actions">
-                <button type="button" className="button button-approve" onClick={() => setDialog("deliver")}>Приеми доставката</button>
+                <button type="button" className="button button-approve" onClick={() => setDialog("deliver")}>Accept delivery</button>
                 {summary.status === "PAID" && owner && (
-                  <button type="button" className="button button-quiet" onClick={() => setDialog("cancel")}>Откажи преди изпращане</button>
+                  <button type="button" className="button button-quiet" onClick={() => setDialog("cancel")}>Cancel before shipping</button>
                 )}
               </div>
             </section>
@@ -118,13 +118,13 @@ function Details({ order, me }: { order: Order; me: Me }) {
         <div className="stack-wide">
           <Progress order={order} />
           <section className="panel">
-            <h2>Как беше решено</h2>
+            <h2>How it was decided</h2>
             {!order.checks.some((check) => !check.passed && order.decisionNote.includes(check.message)) && <p>{order.decisionNote}</p>}
             <ul className="checks">
               {order.checks.map((check) => (
                 <li key={check.code} className={check.passed ? "check-ok" : "check-fail"}>
-                  <span className="sr-only">{check.passed ? "Спазено:" : "Нарушено:"}</span>{check.message}
-                  {check.code === "MANDATE" && !check.passed && owner && pending && <> <Link to="/rules">Към правилата</Link></>}
+                  <span className="sr-only">{check.passed ? "Passed:" : "Failed:"}</span>{check.message}
+                  {check.code === "MANDATE" && !check.passed && owner && pending && <> <Link to="/rules">Go to rules</Link></>}
                 </li>
               ))}
             </ul>
@@ -140,7 +140,7 @@ function Details({ order, me }: { order: Order; me: Me }) {
 }
 
 function lineCount(line: OrderLine): string {
-  if (line.deliveredPacks !== null && line.deliveredPacks < line.packs) return `${line.deliveredPacks} от ${line.packs}`;
+  if (line.deliveredPacks !== null && line.deliveredPacks < line.packs) return `${line.deliveredPacks} of ${line.packs}`;
   return `× ${line.packs}`;
 }
 
@@ -149,20 +149,20 @@ function Totals({ order }: { order: Order }) {
   const charged = summary.chargedTotal;
   return (
     <dl className="totals">
-      <div><dt>Продукти</dt><dd>{money(order.subtotal)}</dd></div>
-      <div><dt>Доставка</dt><dd>{order.deliveryFee === 0 ? "безплатна" : money(order.deliveryFee)}</dd></div>
-      <div className="totals-main"><dt>Общо</dt><dd>{money(summary.total)}</dd></div>
-      {charged !== null && charged !== summary.total && <div><dt>Таксувано за доставеното</dt><dd>{money(charged)}</dd></div>}
-      {summary.refundedTotal > 0 && <div><dt>Върнато</dt><dd>{money(summary.refundedTotal)}</dd></div>}
+      <div><dt>Products</dt><dd>{money(order.subtotal)}</dd></div>
+      <div><dt>Delivery</dt><dd>{order.deliveryFee === 0 ? "free" : money(order.deliveryFee)}</dd></div>
+      <div className="totals-main"><dt>Total</dt><dd>{money(summary.total)}</dd></div>
+      {charged !== null && charged !== summary.total && <div><dt>Charged for what was delivered</dt><dd>{money(charged)}</dd></div>}
+      {summary.refundedTotal > 0 && <div><dt>Refunded</dt><dd>{money(summary.refundedTotal)}</dd></div>}
     </dl>
   );
 }
 
 const STEPS: { status: OrderStatus; label: string }[] = [
-  { status: "AWAITING_APPROVAL", label: "Създадена" },
-  { status: "PAID", label: "Платена" },
-  { status: "SHIPPED", label: "Изпратена" },
-  { status: "DELIVERED", label: "Доставена" },
+  { status: "AWAITING_APPROVAL", label: "Created" },
+  { status: "PAID", label: "Paid" },
+  { status: "SHIPPED", label: "Shipped" },
+  { status: "DELIVERED", label: "Delivered" },
 ];
 
 function Progress({ order }: { order: Order }) {
@@ -171,21 +171,21 @@ function Progress({ order }: { order: Order }) {
   if (summary.status === "CANCELLED") {
     return (
       <section className="panel">
-        <h2>Отказана</h2>
-        <p>{order.closedAt && dateTime(order.closedAt)}. Блокирани суми няма.{order.failureNote && ` Последна причина: ${order.failureNote}`}</p>
+        <h2>Cancelled</h2>
+        <p>{order.closedAt && dateTime(order.closedAt)}. No amounts are held.{order.failureNote && ` Last reason: ${order.failureNote}`}</p>
       </section>
     );
   }
   return (
     <section className="panel">
-      <h2>Докъде е стигнала</h2>
+      <h2>Progress</h2>
       <ol className="progress">
         {STEPS.map((step, index) => {
           const done = times[index] !== null || (step.status === "SHIPPED" && summary.status === "DELIVERED");
-          const label = step.status === "PAID" && summary.paymentType === "CASH" ? "Потвърдена" : step.label;
+          const label = step.status === "PAID" && summary.paymentType === "CASH" ? "Confirmed" : step.label;
           return (
             <li key={step.status} className={done ? "done" : ""}>
-              <span>{label}{index === 1 && order.approvedBy ? `, одобри ${order.approvedBy}` : ""}</span>
+              <span>{label}{index === 1 && order.approvedBy ? `, approved by ${order.approvedBy}` : ""}</span>
               {times[index] && <time dateTime={times[index]!}>{dateTime(times[index]!)}</time>}
             </li>
           );
@@ -199,19 +199,19 @@ function Receipt({ order, owner, onRefund }: { order: Order; owner: boolean; onR
   const canRefund = owner && order.lines.some((line) => (line.deliveredPacks ?? 0) > line.refundedPacks);
   return (
     <section className="panel">
-      <h2>Касова бележка {order.receiptNumber}</h2>
+      <h2>Receipt {order.receiptNumber}</h2>
       <ul className="rows">
         {order.payments.map((payment) => (
           <li key={payment.id}>
             <span className="rows-main">
-              <strong>{OPERATIONS[payment.operation]}{!payment.succeeded && ", отказано"}</strong>
+              <strong>{OPERATIONS[payment.operation]}{!payment.succeeded && ", declined"}</strong>
               <small>{PAYMENT_TYPES[payment.method]}, {dateTime(payment.at)}</small>
             </span>
             <span className="rows-total">{money(payment.amount)}</span>
           </li>
         ))}
       </ul>
-      {canRefund && <div className="actions"><button type="button" className="button button-quiet" onClick={onRefund}>Нещо е развалено или сгрешено</button></div>}
+      {canRefund && <div className="actions"><button type="button" className="button button-quiet" onClick={onRefund}>Something is spoiled or wrong</button></div>}
     </section>
   );
 }
@@ -219,30 +219,30 @@ function Receipt({ order, owner, onRefund }: { order: Order; owner: boolean; onR
 function Stepper({ label, value, max = 99, onChange }: { label: string; value: number; max?: number; onChange: (value: number) => void }) {
   return (
     <span className="stepper" role="group" aria-label={label}>
-      <button type="button" aria-label="По-малко" disabled={value <= 0} onClick={() => onChange(value - 1)}>−</button>
+      <button type="button" aria-label="Fewer" disabled={value <= 0} onClick={() => onChange(value - 1)}>−</button>
       <output>{value}</output>
-      <button type="button" aria-label="Повече" disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
+      <button type="button" aria-label="More" disabled={value >= max} onClick={() => onChange(value + 1)}>+</button>
     </span>
   );
 }
 
 function CancelDialog({ id, onClose }: { id: number; onClose: () => void }) {
   const [days, setDays] = useState("1");
-  const cancel = useAction(() => api.post(`/orders/${id}/cancel`, { snoozeDays: Number(days) }), { success: `Поръчка №${id} е отказана.` });
+  const cancel = useAction(() => api.post(`/orders/${id}/cancel`, { snoozeDays: Number(days) }), { success: `Order #${id} cancelled.` });
   return (
-    <Dialog title={`Отказ на поръчка №${id}`} onClose={onClose}>
+    <Dialog title={`Cancel order #${id}`} onClose={onClose}>
       <form className="stack" onSubmit={(event) => { event.preventDefault(); cancel.mutate(undefined, { onSuccess: onClose }); }}>
-        <Field label="Кога системата да опита пак" hint="Дотогава продуктите остават в списъка, но не се поръчват сами.">
+        <Field label="When should the system try again" hint="Until then the products stay on the list but are not ordered automatically.">
           <select value={days} onChange={(event) => setDays(event.target.value)}>
-            <option value="1">Утре</option>
-            <option value="3">След 3 дни</option>
-            <option value="7">След седмица</option>
-            <option value="30">След месец</option>
+            <option value="1">Tomorrow</option>
+            <option value="3">In 3 days</option>
+            <option value="7">In a week</option>
+            <option value="30">In a month</option>
           </select>
         </Field>
         <div className="actions">
-          <button className="button button-stop" disabled={cancel.isPending}>Откажи поръчката</button>
-          <button type="button" className="button button-quiet" onClick={onClose}>Назад</button>
+          <button className="button button-stop" disabled={cancel.isPending}>Cancel order</button>
+          <button type="button" className="button button-quiet" onClick={onClose}>Back</button>
         </div>
       </form>
     </Dialog>
@@ -254,10 +254,10 @@ function DeliverDialog({ order, onClose }: { order: Order; onClose: () => void }
   const products = order.lines.reduce((sum, line) => sum + packs[line.id] * line.packPrice, 0);
   const total = products > 0 ? products + order.deliveryFee : 0;
   const deliver = useAction(() => api.post<Order>(`/orders/${order.summary.id}/deliver`, { lines: linePacks(packs) }), {
-    success: "Доставката е приета и продуктите са в хладилника.",
+    success: "Delivery accepted and the products are in the fridge.",
   });
   return (
-    <Dialog title="Какво получихте?" onClose={onClose}>
+    <Dialog title="What did you receive?" onClose={onClose}>
       <ul className="rows">
         {order.lines.map((line) => (
           <li key={line.id}>
@@ -266,9 +266,9 @@ function DeliverDialog({ order, onClose }: { order: Order; onClose: () => void }
           </li>
         ))}
       </ul>
-      <p>Ще се таксуват <strong>{money(total)}</strong> от {money(order.summary.total)}.</p>
+      <p>You will be charged <strong>{money(total)}</strong> of {money(order.summary.total)}.</p>
       <div className="actions">
-        <button type="button" className="button" disabled={deliver.isPending} onClick={() => deliver.mutate(undefined, { onSuccess: onClose })}>Приеми доставката</button>
+        <button type="button" className="button" disabled={deliver.isPending} onClick={() => deliver.mutate(undefined, { onSuccess: onClose })}>Accept delivery</button>
       </div>
     </Dialog>
   );
@@ -277,12 +277,11 @@ function DeliverDialog({ order, onClose }: { order: Order; onClose: () => void }
 function RefundDialog({ order, onClose }: { order: Order; onClose: () => void }) {
   const [packs, setPacks] = useState<Packs>({});
   const [reason, setReason] = useState("");
-  // Един и същ номер за целия диалог: повторно натискане не връща парите два пъти.
   const [requestId] = useState(newRequestId);
   const total = order.lines.reduce((sum, line) => sum + (packs[line.id] ?? 0) * line.packPrice, 0);
   const refund = useAction(
     () => api.post<Order>(`/orders/${order.summary.id}/refund`, { lines: linePacks(packs), reason, requestId }),
-    { success: "Сумата е върната." },
+    { success: "Amount refunded." },
   );
 
   function submit(event: FormEvent) {
@@ -291,20 +290,20 @@ function RefundDialog({ order, onClose }: { order: Order; onClose: () => void })
   }
 
   return (
-    <Dialog title="Връщане на пари" onClose={onClose}>
+    <Dialog title="Refund" onClose={onClose}>
       <form className="stack" onSubmit={submit}>
         <ul className="rows">
           {order.lines.filter((line) => (line.deliveredPacks ?? 0) > line.refundedPacks).map((line) => (
             <li key={line.id}>
-              <span className="rows-main"><strong>{line.product}</strong><small>{money(line.packPrice)} за опаковка</small></span>
+              <span className="rows-main"><strong>{line.product}</strong><small>{money(line.packPrice)} per pack</small></span>
               <Stepper label={line.product} value={packs[line.id] ?? 0} max={(line.deliveredPacks ?? 0) - line.refundedPacks}
                 onChange={(value) => setPacks({ ...packs, [line.id]: value })} />
             </li>
           ))}
         </ul>
-        <Field label="Какъв е проблемът"><input value={reason} maxLength={200} required onChange={(event) => setReason(event.target.value)} /></Field>
-        <p className="field-hint">Връщането не вади продукта от хладилника. Ако сте го изхвърлили, отбележете го там.</p>
-        <div className="actions"><button className="button" disabled={total === 0 || !reason.trim() || refund.isPending}>Върни {money(total)}</button></div>
+        <Field label="What is the problem"><input value={reason} maxLength={200} required onChange={(event) => setReason(event.target.value)} /></Field>
+        <p className="field-hint">A refund doesn't remove the product from the fridge. If you threw it out, record that there.</p>
+        <div className="actions"><button className="button" disabled={total === 0 || !reason.trim() || refund.isPending}>Refund {money(total)}</button></div>
       </form>
     </Dialog>
   );

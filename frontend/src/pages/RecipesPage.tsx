@@ -17,25 +17,25 @@ export function RecipesPage({ owner }: { owner: boolean }) {
     <>
       <header className="page-header">
         <div>
-          <h1>Рецепти</h1>
-          <p>Сгответе и съставките се вадят от хладилника наведнъж.</p>
+          <h1>Recipes</h1>
+          <p>Cook, and the ingredients are taken out of the fridge all at once.</p>
         </div>
         <div className="actions">
-          <button type="button" className="button" onClick={() => setOpen({ kind: "edit", recipe: null })}>Нова рецепта</button>
-          <button type="button" className="button button-quiet" onClick={() => setOpen({ kind: "plan", recipe: null })}>Планирай продукт</button>
+          <button type="button" className="button" onClick={() => setOpen({ kind: "edit", recipe: null })}>New recipe</button>
+          <button type="button" className="button button-quiet" onClick={() => setOpen({ kind: "plan", recipe: null })}>Plan a product</button>
         </div>
       </header>
 
       {plans.length > 0 && (
         <section className="panel plans">
-          <h2>Планирано</h2>
+          <h2>Planned</h2>
           <ul className="rows">{plans.map((plan) => <PlanRow key={plan.id} plan={plan} />)}</ul>
         </section>
       )}
 
       <Loaded query={recipes}>
         {(all) => all.length === 0 ? (
-          <div className="panel"><p>Още няма рецепти. Добавете първата, за да вадите продуктите с едно натискане.</p></div>
+          <div className="panel"><p>No recipes yet. Add the first one to take out its products with a single click.</p></div>
         ) : (
           <div className="recipes">
             {all.map((recipe) => (
@@ -53,27 +53,27 @@ export function RecipesPage({ owner }: { owner: boolean }) {
 }
 
 function PlanRow({ plan }: { plan: Plan }) {
-  const done = useAction(() => api.post<FridgeChange>(`/plans/${plan.id}/done`), { success: `„${plan.title}“ е отбелязано като готово.` });
-  const cancel = useAction(() => api.delete(`/plans/${plan.id}`), { success: "Планът е махнат." });
+  const done = useAction(() => api.post<FridgeChange>(`/plans/${plan.id}/done`), { success: `“${plan.title}” marked as done.` });
+  const cancel = useAction(() => api.delete(`/plans/${plan.id}`), { success: "Plan removed." });
   const days = daysUntil(plan.plannedFor);
   return (
     <li>
       <span className="rows-main">
         <strong>{plan.title}{plan.quantity !== null && `, ${amount(plan.quantity, plan.unit ?? "")}`}</strong>
-        <small>{days === 0 ? "Днес" : days === 1 ? "Утре" : day(plan.plannedFor)}, планирано от {plan.createdBy}</small>
+        <small>{days === 0 ? "Today" : days === 1 ? "Tomorrow" : day(plan.plannedFor)}, planned by {plan.createdBy}</small>
       </span>
       <span className="rows-actions">
-        <button type="button" className="button button-small" disabled={done.isPending} onClick={() => done.mutate()}>Готово</button>
-        <button type="button" className="link-button" onClick={() => cancel.mutate()}>Махни</button>
+        <button type="button" className="button button-small" disabled={done.isPending} onClick={() => done.mutate()}>Done</button>
+        <button type="button" className="link-button" onClick={() => cancel.mutate()}>Remove</button>
       </span>
     </li>
   );
 }
 
 function RecipeCard({ recipe, owner, onEdit, onPlan }: { recipe: Recipe; owner: boolean; onEdit: () => void; onPlan: () => void }) {
-  const cook = useAction(() => api.post<FridgeChange>(`/recipes/${recipe.id}/cook`), { success: `Съставките за „${recipe.name}“ са извадени.` });
+  const cook = useAction(() => api.post<FridgeChange>(`/recipes/${recipe.id}/cook`), { success: `Ingredients for “${recipe.name}” taken out.` });
   const missing = useAction(() => api.post(`/recipes/${recipe.id}/missing`), {
-    success: owner ? "Липсващото е в списъка за пазаруване." : "Липсващото е предложено на собственика.",
+    success: owner ? "Missing items added to the shopping list." : "Missing items suggested to the owner.",
   });
   return (
     <article className="panel recipe">
@@ -84,7 +84,7 @@ function RecipeCard({ recipe, owner, onEdit, onPlan }: { recipe: Recipe; owner: 
           return (
             <li key={item.productId} className={enough ? "" : "lacking"}>
               <span>{item.product}</span>
-              <span>{amount(item.quantity, item.unit)}{!enough && `, има ${amount(item.available, item.unit)}`}</span>
+              <span>{amount(item.quantity, item.unit)}{!enough && `, have ${amount(item.available, item.unit)}`}</span>
             </li>
           );
         })}
@@ -92,10 +92,10 @@ function RecipeCard({ recipe, owner, onEdit, onPlan }: { recipe: Recipe; owner: 
       {recipe.instructions && <p className="instructions">{recipe.instructions}</p>}
       <div className="actions">
         {recipe.ready
-          ? <button type="button" className="button" disabled={cook.isPending} onClick={() => cook.mutate()}>Сготви сега</button>
-          : <button type="button" className="button" disabled={missing.isPending} onClick={() => missing.mutate()}>Добави липсващото в списъка</button>}
-        <button type="button" className="button button-quiet" onClick={onPlan}>Планирай</button>
-        <button type="button" className="link-button" onClick={onEdit}>Промени</button>
+          ? <button type="button" className="button" disabled={cook.isPending} onClick={() => cook.mutate()}>Cook now</button>
+          : <button type="button" className="button" disabled={missing.isPending} onClick={() => missing.mutate()}>Add missing to list</button>}
+        <button type="button" className="button button-quiet" onClick={onPlan}>Plan</button>
+        <button type="button" className="link-button" onClick={onEdit}>Edit</button>
       </div>
     </article>
   );
@@ -115,8 +115,8 @@ function RecipeDialog({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
       ingredients: rows.map((row) => ({ productId: Number(row.productId), quantity: parseNumber(row.quantity) })),
     };
     return recipe ? api.put(`/recipes/${recipe.id}`, body) : api.post("/recipes", body);
-  }, { success: "Рецептата е запазена." });
-  const remove = useAction(() => api.delete(`/recipes/${recipe!.id}`), { success: "Рецептата е изтрита." });
+  }, { success: "Recipe saved." });
+  const remove = useAction(() => api.delete(`/recipes/${recipe!.id}`), { success: "Recipe deleted." });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const valid = name.trim() && rows.length > 0 && rows.every((row) => row.productId && parseNumber(row.quantity) > 0);
   const change = (index: number, patch: Partial<(typeof rows)[number]>) =>
@@ -128,35 +128,35 @@ function RecipeDialog({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
   }
 
   return (
-    <Dialog title={recipe ? "Промяна на рецепта" : "Нова рецепта"} onClose={onClose}>
+    <Dialog title={recipe ? "Edit recipe" : "New recipe"} onClose={onClose}>
       <form className="stack" onSubmit={submit}>
-        <Field label="Име"><input value={name} maxLength={120} required autoFocus={!recipe} onChange={(event) => setName(event.target.value)} /></Field>
+        <Field label="Name"><input value={name} maxLength={120} required autoFocus={!recipe} onChange={(event) => setName(event.target.value)} /></Field>
         <fieldset className="ingredient-rows">
-          <legend>Съставки</legend>
+          <legend>Ingredients</legend>
           {rows.map((row, index) => (
             <div key={row.key}>
-              <select aria-label={`Продукт ${index + 1}`} value={row.productId} onChange={(event) => change(index, { productId: event.target.value })}>
-                <option value="">Изберете продукт</option>
+              <select aria-label={`Product ${index + 1}`} value={row.productId} onChange={(event) => change(index, { productId: event.target.value })}>
+                <option value="">Choose a product</option>
                 {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
               </select>
-              <NumberInput aria-label={`Количество ${index + 1}`} value={row.quantity} onChange={(quantity) => change(index, { quantity })}
+              <NumberInput aria-label={`Quantity ${index + 1}`} value={row.quantity} onChange={(quantity) => change(index, { quantity })}
                 suffix={products.find((product) => String(product.id) === row.productId)?.unit} />
-              <button type="button" className="link-button" disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, i) => i !== index))}>Махни</button>
+              <button type="button" className="link-button" disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, i) => i !== index))}>Remove</button>
             </div>
           ))}
           <button type="button" className="link-button"
             onClick={() => setRows([...rows, { key: Math.max(...rows.map((row) => row.key)) + 1, productId: "", quantity: "" }])}>
-            Добави съставка
+            Add ingredient
           </button>
         </fieldset>
-        <Field label="Приготвяне (по желание)">
+        <Field label="Instructions (optional)">
           <textarea rows={4} maxLength={4000} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
         </Field>
         <div className="actions">
-          <button className="button" disabled={!valid || save.isPending}>Запази рецептата</button>
+          <button className="button" disabled={!valid || save.isPending}>Save recipe</button>
           {recipe && (confirmDelete
-            ? <button type="button" className="button button-stop" onClick={() => remove.mutate(undefined, { onSuccess: onClose })}>Да, изтрий я</button>
-            : <button type="button" className="button button-quiet" onClick={() => setConfirmDelete(true)}>Изтрий</button>)}
+            ? <button type="button" className="button button-stop" onClick={() => remove.mutate(undefined, { onSuccess: onClose })}>Yes, delete it</button>
+            : <button type="button" className="button button-quiet" onClick={() => setConfirmDelete(true)}>Delete</button>)}
         </div>
       </form>
     </Dialog>
@@ -173,26 +173,26 @@ function PlanDialog({ recipe, onClose }: { recipe: Recipe | null; onClose: () =>
     () => api.post("/plans", recipe
       ? { recipeId: recipe.id, plannedFor }
       : { productId: Number(productId), quantity: parseNumber(quantity), plannedFor }),
-    { success: "Планирано. В деня ще получите напомняне." },
+    { success: "Planned. You will get a reminder on the day." },
   );
   const valid = plannedFor && (recipe || (productId && parseNumber(quantity) > 0));
 
   return (
-    <Dialog title={recipe ? `Планирай „${recipe.name}“` : "Планирай консумация"} onClose={onClose}>
+    <Dialog title={recipe ? `Plan “${recipe.name}”` : "Plan consumption"} onClose={onClose}>
       <form className="stack" onSubmit={(event) => { event.preventDefault(); plan.mutate(undefined, { onSuccess: onClose }); }}>
         {!recipe && (
           <div className="row">
-            <Field label="Продукт">
+            <Field label="Product">
               <select value={productId} onChange={(event) => setProductId(event.target.value)}>
-                <option value="">Изберете</option>
+                <option value="">Choose</option>
                 {stock.map((item) => <option key={item.productId} value={item.productId}>{item.name}</option>)}
               </select>
             </Field>
-            <Field label="Количество"><NumberInput value={quantity} onChange={setQuantity} suffix={unit} /></Field>
+            <Field label="Quantity"><NumberInput value={quantity} onChange={setQuantity} suffix={unit} /></Field>
           </div>
         )}
-        <Field label="За коя дата"><input type="date" min={today()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} /></Field>
-        <div className="actions"><button className="button" disabled={!valid || plan.isPending}>Планирай</button></div>
+        <Field label="For which date"><input type="date" min={today()} value={plannedFor} onChange={(event) => setPlannedFor(event.target.value)} /></Field>
+        <div className="actions"><button className="button" disabled={!valid || plan.isPending}>Plan</button></div>
       </form>
     </Dialog>
   );

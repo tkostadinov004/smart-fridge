@@ -1,8 +1,8 @@
-const moneyFormat = new Intl.NumberFormat("bg-BG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const numberFormat = new Intl.NumberFormat("bg-BG", { maximumFractionDigits: 3 });
-const dayFormat = new Intl.DateTimeFormat("bg-BG", { day: "numeric", month: "long" });
-const dateTimeFormat = new Intl.DateTimeFormat("bg-BG", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
-const monthFormat = new Intl.DateTimeFormat("bg-BG", { month: "long" });
+const moneyFormat = new Intl.NumberFormat("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const numberFormat = new Intl.NumberFormat("en-GB", { maximumFractionDigits: 3 });
+const dayFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long" });
+const dateTimeFormat = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" });
+const monthFormat = new Intl.DateTimeFormat("en-GB", { month: "long" });
 
 export const money = (value: number) => `${moneyFormat.format(value)}\u00a0€`;
 export const amount = (value: number, unit: string) => `${numberFormat.format(value)}\u00a0${unit}`;
@@ -24,25 +24,21 @@ export function today(): string {
   return [now.getFullYear(), String(now.getMonth() + 1).padStart(2, "0"), String(now.getDate()).padStart(2, "0")].join("-");
 }
 
-/** „след 1 ч 43 мин“ */
 export function timeLeft(iso: string): string {
   const minutes = Math.ceil((new Date(iso).getTime() - Date.now()) / 60_000);
-  if (minutes <= 0) return "до секунди";
-  if (minutes < 60) return `след ${minutes} мин`;
+  if (minutes <= 0) return "in seconds";
+  if (minutes < 60) return `in ${minutes} min`;
   const hours = Math.floor(minutes / 60);
-  return minutes % 60 === 0 ? `след ${hours} ч` : `след ${hours} ч ${minutes % 60} мин`;
+  return minutes % 60 === 0 ? `in ${hours} h` : `in ${hours} h ${minutes % 60} min`;
 }
 
-/** Бройна форма: count(2, "продукт", "продукта"). */
 export const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
-/** Приема и „0,5“, и „0.5“. Връща NaN за невалиден текст. */
 export function parseNumber(text: string): number {
   const normalized = text.trim().replace(/\s/g, "").replace(",", ".");
   return /^\d+(\.\d+)?$/.test(normalized) ? Number(normalized) : Number.NaN;
 }
 
-export const toInput = (value: number | null | undefined) => (value == null ? "" : String(value).replace(".", ","));
+export const toInput = (value: number | null | undefined) => (value == null ? "" : String(value));
 
-/** Обичайната стъпка при вадене според мярката. */
 export const stepFor = (unit: string) => (unit === "pcs" ? 1 : unit === "l" ? 0.5 : 0.25);

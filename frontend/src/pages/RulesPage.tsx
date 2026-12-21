@@ -13,8 +13,8 @@ export function RulesPage({ owner }: { owner: boolean }) {
     <>
       <header className="page-header">
         <div>
-          <h1>Правила</h1>
-          <p>Системата действа само вътре в тези граници. Минимумите по продукти се задават от хладилника.</p>
+          <h1>Rules</h1>
+          <p>The system acts only within these limits. Per-product minimums are set from the fridge.</p>
         </div>
       </header>
       <Loaded query={policy}>
@@ -32,26 +32,26 @@ export function RulesPage({ owner }: { owner: boolean }) {
 
 function Consent({ policy, owner }: { policy: Policy; owner: boolean }) {
   const [confirming, setConfirming] = useState(false);
-  const stop = useAction(() => api.post("/policy/stop"), { success: "Автоматичните плащания са спрени." });
+  const stop = useAction(() => api.post("/policy/stop"), { success: "Automatic payments stopped." });
   const give = useAction((password: string) => api.post("/policy/mandate", { password }), {
-    success: "Съгласието е записано.", quiet: true,
+    success: "Consent recorded.", quiet: true,
   });
   return (
     <section className={policy.mandateActive ? "consent consent-on" : "consent"}>
       <div>
-        <h2>{policy.mandateActive ? "Автоматичните плащания са разрешени" : "Автоматичните плащания са спрени"}</h2>
+        <h2>{policy.mandateActive ? "Automatic payments are allowed" : "Automatic payments are stopped"}</h2>
         <p>
           {policy.mandateActive
-            ? `Съгласие от ${dateTime(policy.mandateGivenAt!)}. Можете да го оттеглите по всяко време, без парола.`
-            : "Без вашето съгласие всяка поръчка чака одобрение, независимо от нивото по-долу."}
+            ? `Consent given ${dateTime(policy.mandateGivenAt!)}. You can withdraw it at any time, without a password.`
+            : "Without your consent every order waits for approval, regardless of the level below."}
         </p>
       </div>
       {owner && (policy.mandateActive
-        ? <button type="button" className="button button-stop" disabled={stop.isPending} onClick={() => stop.mutate()}>Спри плащанията</button>
-        : <button type="button" className="button" onClick={() => setConfirming(true)}>Дай съгласие</button>)}
+        ? <button type="button" className="button button-stop" disabled={stop.isPending} onClick={() => stop.mutate()}>Stop payments</button>
+        : <button type="button" className="button" onClick={() => setConfirming(true)}>Give consent</button>)}
       {confirming && (
-        <PasswordDialog title="Съгласие за автоматични плащания" action="Давам съгласие"
-          text={`Системата ще може да плаща сама: до ${money(policy.orderLimit)} за поръчка, ${money(policy.dailyBudget)} на ден и ${money(policy.monthlyBudget)} на месец.`}
+        <PasswordDialog title="Consent to automatic payments" action="I consent"
+          text={`The system will be able to pay on its own: up to ${money(policy.orderLimit)} per order, ${money(policy.dailyBudget)} per day and ${money(policy.monthlyBudget)} per month.`}
           onConfirm={(password) => give.mutateAsync(password)} onClose={() => setConfirming(false)} />
       )}
     </section>
@@ -62,33 +62,33 @@ function Vacation({ policy, owner }: { policy: Policy; owner: boolean }) {
   const active = policy.vacationUntil !== null && daysUntil(policy.vacationUntil) >= 0;
   const [until, setUntil] = useState("");
   const save = useAction((date: string | null) => api.put<FridgeChange>("/policy/vacation", { until: date }), {
-    success: (_, date) => (date ? "Режим „ваканция“ е включен." : "Автоматичните поръчки са възобновени."),
+    success: (_, date) => (date ? "Vacation mode is on." : "Automatic orders resumed."),
   });
   return (
     <section className="panel">
-      <h2>Ваканция</h2>
+      <h2>Vacation</h2>
       {active ? (
         <div className="actions">
-          <p>Нищо не се поръчва автоматично до {day(policy.vacationUntil!)} включително.</p>
-          {owner && <button type="button" className="button button-quiet" onClick={() => save.mutate(null)}>Върнах се</button>}
+          <p>Nothing is ordered automatically until {day(policy.vacationUntil!)} inclusive.</p>
+          {owner && <button type="button" className="button button-quiet" onClick={() => save.mutate(null)}>I'm back</button>}
         </div>
       ) : owner ? (
         <form className="row" onSubmit={(event) => { event.preventDefault(); save.mutate(until); }}>
-          <Field label="Няма ме до"><input type="date" min={today()} value={until} onChange={(event) => setUntil(event.target.value)} /></Field>
-          <div className="actions"><button className="button button-quiet" disabled={!until}>Спри поръчките дотогава</button></div>
+          <Field label="Away until"><input type="date" min={today()} value={until} onChange={(event) => setUntil(event.target.value)} /></Field>
+          <div className="actions"><button className="button button-quiet" disabled={!until}>Pause orders until then</button></div>
         </form>
-      ) : <p>Не е включена.</p>}
+      ) : <p>Not active.</p>}
     </section>
   );
 }
 
 const WINDOWS = [
-  { minutes: 0, label: "Без изчакване" },
-  { minutes: 1, label: "1 минута (за проба)" },
-  { minutes: 30, label: "30 минути" },
-  { minutes: 120, label: "2 часа" },
-  { minutes: 360, label: "6 часа" },
-  { minutes: 1440, label: "1 ден" },
+  { minutes: 0, label: "No waiting" },
+  { minutes: 1, label: "1 minute (for testing)" },
+  { minutes: 30, label: "30 minutes" },
+  { minutes: 120, label: "2 hours" },
+  { minutes: 360, label: "6 hours" },
+  { minutes: 1440, label: "1 day" },
 ];
 
 function PolicyForm({ policy, owner }: { policy: Policy; owner: boolean }) {
@@ -120,10 +120,10 @@ function PolicyForm({ policy, owner }: { policy: Policy; owner: boolean }) {
     groupMinItems: parseNumber(form.groupMinItems),
     groupMinTotal: form.groupMinTotal.trim() ? parseNumber(form.groupMinTotal) : null,
     password,
-  }), { success: "Правилата са запазени.", quiet: true });
+  }), { success: "Rules saved.", quiet: true });
 
-  const bad = (text: string) => (Number.isNaN(parseNumber(text)) ? "Въведете число." : undefined);
-  const badWhole = (text: string) => (Number.isInteger(parseNumber(text)) ? undefined : "Въведете цяло число.");
+  const bad = (text: string) => (Number.isNaN(parseNumber(text)) ? "Enter a number." : undefined);
+  const badWhole = (text: string) => (Number.isInteger(parseNumber(text)) ? undefined : "Enter a whole number.");
   const valid = ![form.semiAutoLimit, form.orderLimit, form.dailyBudget, form.monthlyBudget].some(bad)
     && !badWhole(form.maxPriceIncreasePct) && !badWhole(form.groupMinItems) && parseNumber(form.groupMinItems) >= 1
     && (!form.groupMinTotal.trim() || !bad(form.groupMinTotal));
@@ -137,7 +137,7 @@ function PolicyForm({ policy, owner }: { policy: Policy; owner: boolean }) {
     <>
       <form onSubmit={submit} className="stack-wide">
         <section className="panel">
-          <h2>Колко да решава сама</h2>
+          <h2>How much it decides on its own</h2>
           <div className="levels">
             {(Object.keys(LEVELS) as AutonomyLevel[]).map((level) => (
               <label key={level} className="level">
@@ -148,15 +148,15 @@ function PolicyForm({ policy, owner }: { policy: Policy; owner: boolean }) {
           </div>
           <div className="form-grid">
             {form.autonomyLevel === "SEMI_AUTO" && (
-              <Field label="Без одобрение до" error={bad(form.semiAutoLimit)}>
+              <Field label="Without approval up to" error={bad(form.semiAutoLimit)}>
                 <NumberInput value={form.semiAutoLimit} onChange={(value) => set("semiAutoLimit", value)} suffix="€" />
               </Field>
             )}
             {form.autonomyLevel !== "MANUAL" && (
-              <Field label="Време за преглед преди плащане">
+              <Field label="Review time before payment">
                 <select value={form.reviewWindowMinutes} onChange={(event) => set("reviewWindowMinutes", Number(event.target.value))}>
                   {WINDOWS.some((item) => item.minutes === form.reviewWindowMinutes) ? null
-                    : <option value={form.reviewWindowMinutes}>{form.reviewWindowMinutes} минути</option>}
+                    : <option value={form.reviewWindowMinutes}>{form.reviewWindowMinutes} minutes</option>}
                   {WINDOWS.map((item) => <option key={item.minutes} value={item.minutes}>{item.label}</option>)}
                 </select>
               </Field>
@@ -165,22 +165,22 @@ function PolicyForm({ policy, owner }: { policy: Policy; owner: boolean }) {
         </section>
 
         <section className="panel">
-          <h2>Бюджет</h2>
-          <p>Поръчка над някоя от тези граници спира и чака вас.</p>
+          <h2>Budget</h2>
+          <p>An order above any of these limits stops and waits for you.</p>
           <div className="form-grid">
-            <Field label="За една поръчка" error={bad(form.orderLimit)}><NumberInput value={form.orderLimit} onChange={(value) => set("orderLimit", value)} suffix="€" /></Field>
-            <Field label="На ден" error={bad(form.dailyBudget)}><NumberInput value={form.dailyBudget} onChange={(value) => set("dailyBudget", value)} suffix="€" /></Field>
-            <Field label="На месец" error={bad(form.monthlyBudget)}><NumberInput value={form.monthlyBudget} onChange={(value) => set("monthlyBudget", value)} suffix="€" /></Field>
-            <Field label="Допустимо поскъпване" error={badWhole(form.maxPriceIncreasePct)}><NumberInput value={form.maxPriceIncreasePct} onChange={(value) => set("maxPriceIncreasePct", value)} suffix="%" /></Field>
+            <Field label="Per order" error={bad(form.orderLimit)}><NumberInput value={form.orderLimit} onChange={(value) => set("orderLimit", value)} suffix="€" /></Field>
+            <Field label="Per day" error={bad(form.dailyBudget)}><NumberInput value={form.dailyBudget} onChange={(value) => set("dailyBudget", value)} suffix="€" /></Field>
+            <Field label="Per month" error={bad(form.monthlyBudget)}><NumberInput value={form.monthlyBudget} onChange={(value) => set("monthlyBudget", value)} suffix="€" /></Field>
+            <Field label="Allowed price increase" error={badWhole(form.maxPriceIncreasePct)}><NumberInput value={form.maxPriceIncreasePct} onChange={(value) => set("maxPriceIncreasePct", value)} suffix="%" /></Field>
           </div>
         </section>
 
         <section className="panel">
-          <h2>Кога да поръчва</h2>
+          <h2>When to order</h2>
           <div className="levels levels-two">
             {([
-              ["IMMEDIATE", "Веднага", "Щом дори един продукт стигне минимума си."],
-              ["GROUPED", "Групово", "Изчаква да се съберат повече продукти за една доставка."],
+              ["IMMEDIATE", "Immediately", "As soon as even one product reaches its minimum."],
+              ["GROUPED", "Grouped", "Waits until more products add up for a single delivery."],
             ] as [GroupingMode, string, string][]).map(([mode, label, text]) => (
               <label key={mode} className="level">
                 <input type="radio" name="grouping" checked={form.groupingMode === mode} onChange={() => set("groupingMode", mode)} />
@@ -190,31 +190,31 @@ function PolicyForm({ policy, owner }: { policy: Policy; owner: boolean }) {
           </div>
           {form.groupingMode === "GROUPED" && (
             <div className="form-grid">
-              <Field label="Поне толкова продукта" error={badWhole(form.groupMinItems)}><NumberInput value={form.groupMinItems} onChange={(value) => set("groupMinItems", value)} /></Field>
-              <Field label="Или сума от поне (по желание)"><NumberInput value={form.groupMinTotal} onChange={(value) => set("groupMinTotal", value)} suffix="€" /></Field>
+              <Field label="At least this many products" error={badWhole(form.groupMinItems)}><NumberInput value={form.groupMinItems} onChange={(value) => set("groupMinItems", value)} /></Field>
+              <Field label="Or a total of at least (optional)"><NumberInput value={form.groupMinTotal} onChange={(value) => set("groupMinTotal", value)} suffix="€" /></Field>
             </div>
           )}
           <label className="check">
             <input type="checkbox" checked={form.instantDelivery} onChange={(event) => set("instantDelivery", event.target.checked)} />
-            <span>Симулирай мигновена доставка: плащането, складът и хладилникът се обновяват в една стъпка</span>
+            <span>Simulate instant delivery: payment, warehouse and fridge are updated in one step</span>
           </label>
         </section>
 
         <section className="panel">
-          <h2>Какво и откъде</h2>
-          <Choices legend="Разрешени търговци" options={policy.merchants.map((merchant) => ({ value: merchant.id, label: merchant.name }))}
+          <h2>What and from where</h2>
+          <Choices legend="Allowed merchants" options={policy.merchants.map((merchant) => ({ value: merchant.id, label: merchant.name }))}
             selected={form.allowedMerchantIds} onChange={(value) => set("allowedMerchantIds", value)} />
-          <Choices<Category> legend="Разрешени категории" options={(Object.keys(CATEGORIES) as Category[]).map((value) => ({ value, label: CATEGORIES[value] }))}
+          <Choices<Category> legend="Allowed categories" options={(Object.keys(CATEGORIES) as Category[]).map((value) => ({ value, label: CATEGORIES[value] }))}
             selected={form.allowedCategories} onChange={(value) => set("allowedCategories", value)} />
-          <Choices<Allergen> legend="Алергени, които избягвате" options={(Object.keys(ALLERGENS) as Allergen[]).map((value) => ({ value, label: ALLERGENS[value] }))}
+          <Choices<Allergen> legend="Allergens you avoid" options={(Object.keys(ALLERGENS) as Allergen[]).map((value) => ({ value, label: ALLERGENS[value] }))}
             selected={form.avoidedAllergens} onChange={(value) => set("avoidedAllergens", value)} />
-          <p className="field-hint">Алкохол и тютюн никога не се купуват автоматично, дори категорията да е разрешена.</p>
+          <p className="field-hint">Alcohol and tobacco are never bought automatically, even if the category is allowed.</p>
         </section>
 
-        {owner && <div className="actions save-bar"><button className="button" disabled={!valid}>Запази правилата</button></div>}
+        {owner && <div className="actions save-bar"><button className="button" disabled={!valid}>Save rules</button></div>}
       </form>
       {confirming && (
-        <PasswordDialog title="Запазване на правилата" text="Промяната на лимити се потвърждава с парола." action="Запази правилата"
+        <PasswordDialog title="Save rules" text="Changing limits requires your password." action="Save rules"
           onConfirm={(password) => save.mutateAsync(password)} onClose={() => setConfirming(false)} />
       )}
     </>

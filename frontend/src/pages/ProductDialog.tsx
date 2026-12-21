@@ -13,18 +13,18 @@ export function ProductDialog({ item, owner, onClose }: { item: Stock; owner: bo
   return (
     <Dialog title={item.name} onClose={onClose}>
       <p className="dialog-lead">
-        {amount(item.quantity, item.unit)} в хладилника
-        {item.onOrder > 0 && `, ${amount(item.onOrder, item.unit)} поръчани`}
-        {item.daysLeft !== null && item.quantity > 0 && `. Ще стигне за около ${count(item.daysLeft, "ден", "дни")}`}.
+        {amount(item.quantity, item.unit)} in the fridge
+        {item.onOrder > 0 && `, ${amount(item.onOrder, item.unit)} on order`}
+        {item.daysLeft !== null && item.quantity > 0 && `. Will last about ${count(item.daysLeft, "day", "days")}`}.
       </p>
       <div className="tabs" role="tablist">
-        {([["take", "Извади"], ["batches", "Партиди"], ["rule", "Зареждане"]] as [Tab, string][]).map(([value, label]) => (
+        {([["take", "Take out"], ["batches", "Batches"], ["rule", "Restocking"]] as [Tab, string][]).map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>{label}</button>
         ))}
       </div>
       {tab === "take" && <TakeForm item={item} onClose={onClose} />}
       {tab === "batches" && (
-        item.batches.length === 0 ? <p>Няма партиди. Продуктът е свършил.</p> : (
+        item.batches.length === 0 ? <p>No batches. The product has run out.</p> : (
           <ul className="batches">
             {item.batches.map((batch) => <BatchRow key={batch.id} batch={batch} unit={item.unit} />)}
           </ul>
@@ -42,22 +42,22 @@ function TakeForm({ item, onClose }: { item: Stock; onClose: () => void }) {
   const consume = useAction(
     (thrownAway: boolean) =>
       api.post<FridgeChange>("/fridge/consume", { productId: item.productId, quantity: value, thrownAway }),
-    { success: (_, thrownAway) => `${thrownAway ? "Изхвърлихте" : "Извадихте"} ${amount(value, item.unit)} „${item.name}“.` },
+    { success: (_, thrownAway) => `You ${thrownAway ? "threw out" : "took out"} ${amount(value, item.unit)} of “${item.name}”.` },
   );
   const run = (thrownAway: boolean) => consume.mutate(thrownAway, { onSuccess: onClose });
 
-  if (item.quantity === 0) return <p>Няма какво да се извади.</p>;
+  if (item.quantity === 0) return <p>There is nothing to take out.</p>;
   return (
     <form className="stack" onSubmit={(event) => { event.preventDefault(); run(false); }}>
-      <Field label="Количество"
-        error={quantity && !valid ? `Въведете число до ${amount(item.quantity, item.unit)}.` : undefined}>
+      <Field label="Quantity"
+        error={quantity && !valid ? `Enter a number up to ${amount(item.quantity, item.unit)}.` : undefined}>
         <NumberInput value={quantity} onChange={setQuantity} suffix={item.unit} autoFocus />
       </Field>
-      <button type="button" className="link-button" onClick={() => setQuantity(toInput(item.quantity))}>Всичко налично</button>
+      <button type="button" className="link-button" onClick={() => setQuantity(toInput(item.quantity))}>Everything available</button>
       <div className="actions">
-        <button className="button" disabled={!valid || consume.isPending}>Извади</button>
+        <button className="button" disabled={!valid || consume.isPending}>Take out</button>
         <button type="button" className="button button-quiet" disabled={!valid || consume.isPending} onClick={() => run(true)}>
-          Изхвърли като развалено
+          Throw out as spoiled
         </button>
       </div>
     </form>
@@ -70,7 +70,7 @@ function BatchRow({ batch, unit }: { batch: Batch; unit: string }) {
   const [expiresOn, setExpiresOn] = useState(batch.expiresOn ?? "");
   const save = useAction(
     () => api.put<FridgeChange>(`/fridge/items/${batch.id}`, { quantity: parseNumber(quantity), expiresOn: expiresOn || null }),
-    { success: "Партидата е коригирана." },
+    { success: "Batch corrected." },
   );
 
   if (!editing) {
@@ -78,20 +78,20 @@ function BatchRow({ batch, unit }: { batch: Batch; unit: string }) {
       <li>
         <div>
           <strong>{amount(batch.quantity, unit)}</strong> {batch.brand}
-          <small>Сложено {dateTime(batch.addedAt)}{batch.expiresOn && `, годно до ${day(batch.expiresOn)}`}</small>
+          <small>Added {dateTime(batch.addedAt)}{batch.expiresOn && `, best before ${day(batch.expiresOn)}`}</small>
         </div>
-        <button type="button" className="link-button" onClick={() => setEditing(true)}>Коригирай</button>
+        <button type="button" className="link-button" onClick={() => setEditing(true)}>Correct</button>
       </li>
     );
   }
   return (
     <li>
       <form className="row" onSubmit={(event) => { event.preventDefault(); save.mutate(undefined, { onSuccess: () => setEditing(false) }); }}>
-        <Field label="Количество" hint="0 премахва партидата"><NumberInput value={quantity} onChange={setQuantity} suffix={unit} /></Field>
-        <Field label="Годно до"><input type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} /></Field>
+        <Field label="Quantity" hint="0 removes the batch"><NumberInput value={quantity} onChange={setQuantity} suffix={unit} /></Field>
+        <Field label="Best before"><input type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} /></Field>
         <div className="actions">
-          <button className="button" disabled={Number.isNaN(parseNumber(quantity)) || save.isPending}>Запази</button>
-          <button type="button" className="button button-quiet" onClick={() => setEditing(false)}>Назад</button>
+          <button className="button" disabled={Number.isNaN(parseNumber(quantity)) || save.isPending}>Save</button>
+          <button type="button" className="button button-quiet" onClick={() => setEditing(false)}>Back</button>
         </div>
       </form>
     </li>
@@ -100,11 +100,11 @@ function BatchRow({ batch, unit }: { batch: Batch; unit: string }) {
 
 function RuleText({ item }: { item: Stock }) {
   const rule = item.rule;
-  if (!rule || rule.minQuantity === 0) return <p>Продуктът не се поръчва автоматично. Собственикът може да зададе минимум.</p>;
+  if (!rule || rule.minQuantity === 0) return <p>This product is not ordered automatically. The owner can set a minimum.</p>;
   return (
     <p>
-      Когато останат {amount(rule.minQuantity, item.unit)} или по-малко, {rule.refillMode === "UP_TO"
-        ? `се допълва до ${amount(rule.refillAmount, item.unit)}` : `се добавят ${amount(rule.refillAmount, item.unit)}`}.
+      When {amount(rule.minQuantity, item.unit)} or less is left, {rule.refillMode === "UP_TO"
+        ? `it is topped up to ${amount(rule.refillAmount, item.unit)}` : `${amount(rule.refillAmount, item.unit)} is added`}.
     </p>
   );
 }
@@ -125,7 +125,7 @@ function RuleForm({ item, onClose }: { item: Stock; onClose: () => void }) {
       maxUnitPrice: maxPrice.trim() ? parseNumber(maxPrice) : null,
       brands: accepted,
     }),
-    { success: `Правилото за „${item.name}“ е запазено.` },
+    { success: `Rule for “${item.name}” saved.` },
   );
   const valid = !Number.isNaN(parseNumber(minimum)) && !Number.isNaN(parseNumber(refill))
     && (!maxPrice.trim() || parseNumber(maxPrice) > 0);
@@ -136,28 +136,28 @@ function RuleForm({ item, onClose }: { item: Stock; onClose: () => void }) {
   }
 
   if (products && brands.length === 0) {
-    return <p>Никой търговец не предлага този продукт, затова не може да се поръчва автоматично.</p>;
+    return <p>No merchant sells this product, so it cannot be ordered automatically.</p>;
   }
   return (
     <form className="stack" onSubmit={submit}>
-      <Field label="Поръчай, когато останат" hint="0 означава, че продуктът не се поръчва автоматично.">
-        <NumberInput value={minimum} onChange={setMinimum} suffix={`${item.unit} или по-малко`} />
+      <Field label="Order when there is" hint="0 means the product is not ordered automatically.">
+        <NumberInput value={minimum} onChange={setMinimum} suffix={`${item.unit} or less`} />
       </Field>
       <div className="row">
-        <Field label="Как да се зареди">
+        <Field label="How to restock">
           <select value={mode} onChange={(event) => setMode(event.target.value as RefillMode)}>
-            <option value="UP_TO">Допълни до</option>
-            <option value="FIXED">Добави точно</option>
+            <option value="UP_TO">Top up to</option>
+            <option value="FIXED">Add exactly</option>
           </select>
         </Field>
-        <Field label="Количество"><NumberInput value={refill} onChange={setRefill} suffix={item.unit} /></Field>
+        <Field label="Quantity"><NumberInput value={refill} onChange={setRefill} suffix={item.unit} /></Field>
       </div>
-      <Field label="Най-висока цена (по желание)" hint="По-скъпите оферти ще чакат вашето одобрение.">
-        <NumberInput value={maxPrice} onChange={setMaxPrice} suffix={`€ за ${item.unit}`} />
+      <Field label="Highest price (optional)" hint="More expensive offers will wait for your approval.">
+        <NumberInput value={maxPrice} onChange={setMaxPrice} suffix={`€ per ${item.unit}`} />
       </Field>
-      <Choices legend={accepted.length === 0 ? "Марки: без значение, избира се най-евтината" : "Избира се най-евтината от отбелязаните марки"}
+      <Choices legend={accepted.length === 0 ? "Brands: any, the cheapest is chosen" : "The cheapest of the selected brands is chosen"}
         options={brands.map((brand) => ({ value: brand, label: brand }))} selected={accepted} onChange={setAccepted} />
-      <div className="actions"><button className="button" disabled={!valid || save.isPending}>Запази правилото</button></div>
+      <div className="actions"><button className="button" disabled={!valid || save.isPending}>Save rule</button></div>
     </form>
   );
 }

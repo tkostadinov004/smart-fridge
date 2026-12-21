@@ -15,10 +15,10 @@ export function ListPage({ owner }: { owner: boolean }) {
     <>
       <header className="page-header">
         <div>
-          <h1>Списък за пазаруване</h1>
-          <p>Свършващите продукти влизат сами. Всичко друго добавяте вие.</p>
+          <h1>Shopping list</h1>
+          <p>Products that run low are added automatically. You add everything else.</p>
         </div>
-        <button type="button" className="button" onClick={() => setAdding(true)}>{owner ? "Добави в списъка" : "Предложи продукт"}</button>
+        <button type="button" className="button" onClick={() => setAdding(true)}>{owner ? "Add to list" : "Suggest a product"}</button>
       </header>
       <Loaded query={list}>{(data) => <Content data={data} owner={owner} />}</Loaded>
       {adding && <AddToList owner={owner} onClose={() => setAdding(false)} />}
@@ -27,27 +27,27 @@ export function ListPage({ owner }: { owner: boolean }) {
 }
 
 function Content({ data, owner }: { data: ShoppingList; owner: boolean }) {
-  const accept = useAction((id: number) => api.post(`/shopping/${id}/accept`), { success: "Предложението е прието." });
-  const remove = useAction((id: number) => api.delete(`/shopping/${id}`), { success: "Махнато от списъка." });
+  const accept = useAction((id: number) => api.post(`/shopping/${id}/accept`), { success: "Suggestion accepted." });
+  const remove = useAction((id: number) => api.delete(`/shopping/${id}`), { success: "Removed from the list." });
 
   if (data.low.length === 0 && data.items.length === 0) {
-    return <div className="panel"><p>Нищо не свършва и списъкът е празен.</p></div>;
+    return <div className="panel"><p>Nothing is running low and the list is empty.</p></div>;
   }
   return (
     <div className="columns">
       <div className="stack-wide">
         {data.low.length > 0 && (
           <section className="panel">
-            <h2>На минимума</h2>
+            <h2>At minimum</h2>
             <ul className="rows">
               {data.low.map((item) => (
                 <li key={item.productId}>
                   <span className="rows-main">
                     <strong>{item.product}</strong>
                     <small>
-                      {item.onOrder > 0 ? `Вече са поръчани ${amount(item.onOrder, item.unit)}`
-                        : item.snoozedUntil ? `Автоматичната поръчка е отложена до ${dateTime(item.snoozedUntil)}`
-                        : "Ще влезе в следващата поръчка"}
+                      {item.onOrder > 0 ? `${amount(item.onOrder, item.unit)} already on order`
+                        : item.snoozedUntil ? `Automatic ordering postponed until ${dateTime(item.snoozedUntil)}`
+                        : "Will be included in the next order"}
                     </small>
                   </span>
                   {item.onOrder === 0 && <span>{amount(item.quantity, item.unit)}</span>}
@@ -58,22 +58,22 @@ function Content({ data, owner }: { data: ShoppingList; owner: boolean }) {
         )}
         {data.items.length > 0 && (
           <section className="panel">
-            <h2>Добавени на ръка</h2>
+            <h2>Added manually</h2>
             <ul className="rows">
               {data.items.map((item) => (
                 <li key={item.id}>
                   <span className="rows-main">
                     <strong>{item.product}</strong>
-                    <small>{item.status === "PROPOSED" ? "Предложено от" : "Добавено от"} {item.addedBy}{item.note && `, ${item.note}`}</small>
+                    <small>{item.status === "PROPOSED" ? "Suggested by" : "Added by"} {item.addedBy}{item.note && `, ${item.note}`}</small>
                   </span>
                   <span>{amount(item.quantity, item.unit)}</span>
-                  {item.status === "ORDERED" && item.orderId ? <Link to={`/orders/${item.orderId}`}>Поръчка №{item.orderId}</Link> : (
+                  {item.status === "ORDERED" && item.orderId ? <Link to={`/orders/${item.orderId}`}>Order #{item.orderId}</Link> : (
                     <span className="rows-actions">
                       {item.status === "PROPOSED" && owner && (
-                        <button type="button" className="button button-small" onClick={() => accept.mutate(item.id)}>Приеми</button>
+                        <button type="button" className="button button-small" onClick={() => accept.mutate(item.id)}>Accept</button>
                       )}
                       {(owner || item.status === "PROPOSED") && (
-                        <button type="button" className="link-button" onClick={() => remove.mutate(item.id)}>Махни</button>
+                        <button type="button" className="link-button" onClick={() => remove.mutate(item.id)}>Remove</button>
                       )}
                     </span>
                   )}
@@ -97,7 +97,7 @@ function Quotes({ quotes, owner }: { quotes: ShoppingList["quotes"]; owner: bool
 
   return (
     <section className="panel">
-      <h2>Колко ще струва</h2>
+      <h2>What it will cost</h2>
       <ol className="quotes">
         {quotes.map((quote, index) => {
           const best = index === 0 && quote.found > 0 && !quote.belowMinimum;
@@ -106,11 +106,11 @@ function Quotes({ quotes, owner }: { quotes: ShoppingList["quotes"]; owner: bool
               <span className="rows-main">
                 <strong>{quote.merchant}</strong>
                 <small>
-                  {quote.found === 0 ? "Не предлага нищо от списъка"
-                    : quote.belowMinimum ? `Минималната поръчка е ${money(quote.minOrder)}`
-                    : `Доставка ${quote.fee === 0 ? "безплатна" : money(quote.fee)}, до ${quote.deliveryHours} ч`}
+                  {quote.found === 0 ? "Sells nothing from the list"
+                    : quote.belowMinimum ? `Minimum order is ${money(quote.minOrder)}`
+                    : `Delivery ${quote.fee === 0 ? "free" : money(quote.fee)}, within ${quote.deliveryHours} h`}
                 </small>
-                {quote.found > 0 && quote.missing.length > 0 && <small>Без: {quote.missing.join(", ")}</small>}
+                {quote.found > 0 && quote.missing.length > 0 && <small>Missing: {quote.missing.join(", ")}</small>}
               </span>
               <span className="quote-total">{quote.found > 0 ? money(quote.total) : ""}</span>
             </li>
@@ -122,17 +122,17 @@ function Quotes({ quotes, owner }: { quotes: ShoppingList["quotes"]; owner: bool
           event.preventDefault();
           order.mutate(undefined, { onSuccess: (result) => navigate(`/orders/${result.newOrderIds[0]}`) });
         }}>
-          <Field label="Обща сума за пазара (по желание)"
-            hint="Ако не стига за всичко, първо влизат свършилите продукти."
-            error={capValue !== null && !(capValue >= 1) ? "Въведете сума от поне 1 €." : undefined}>
+          <Field label="Total budget for this shop (optional)"
+            hint="If it doesn't cover everything, products that have run out go first."
+            error={capValue !== null && !(capValue >= 1) ? "Enter an amount of at least €1." : undefined}>
             <NumberInput value={cap} onChange={setCap} suffix="€" />
           </Field>
           <button className="button" disabled={order.isPending || (capValue !== null && !(capValue >= 1))}>
-            Подготви поръчка за {count(wanted, "продукт", "продукта")}
+            Prepare order for {count(wanted, "product", "products")}
           </button>
-          <p className="field-hint">Първо ще я видите. Нищо не се плаща, докато не одобрите.</p>
+          <p className="field-hint">You'll see it first. Nothing is paid until you approve.</p>
         </form>
-      ) : <p className="field-hint">Собственикът на домакинството прави поръчката.</p>}
+      ) : <p className="field-hint">The household owner places the order.</p>}
     </section>
   );
 }
@@ -144,7 +144,7 @@ function AddToList({ owner, onClose }: { owner: boolean; onClose: () => void }) 
   const [note, setNote] = useState("");
   const add = useAction(
     () => api.post("/shopping", { productId: product!.id, quantity: parseNumber(quantity), note: note || null }),
-    { success: owner ? "Добавено в списъка." : "Предложението е изпратено на собственика." },
+    { success: owner ? "Added to the list." : "Suggestion sent to the owner." },
   );
   const valid = parseNumber(quantity) > 0;
 
@@ -154,18 +154,18 @@ function AddToList({ owner, onClose }: { owner: boolean; onClose: () => void }) 
   }
 
   return (
-    <Dialog title={product ? product.name : "Какво да се купи?"} onClose={onClose}>
+    <Dialog title={product ? product.name : "What should be bought?"} onClose={onClose}>
       {!product ? (
         <Loaded query={products}>
           {(all) => <ProductPicker products={all.filter((item) => item.brands.length > 0)} onPick={setProduct} autoFocus />}
         </Loaded>
       ) : (
         <form className="stack" onSubmit={submit}>
-          <Field label="Количество" error={quantity && !valid ? "Въведете число, например 1,5." : undefined}>
+          <Field label="Quantity" error={quantity && !valid ? "Enter a number, for example 1.5." : undefined}>
             <NumberInput value={quantity} onChange={setQuantity} suffix={product.unit} autoFocus />
           </Field>
-          <Field label="Бележка (по желание)"><input value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} /></Field>
-          <div className="actions"><button className="button" disabled={!valid || add.isPending}>{owner ? "Добави" : "Предложи"}</button></div>
+          <Field label="Note (optional)"><input value={note} maxLength={200} onChange={(event) => setNote(event.target.value)} /></Field>
+          <div className="actions"><button className="button" disabled={!valid || add.isPending}>{owner ? "Add" : "Suggest"}</button></div>
         </form>
       )}
     </Dialog>

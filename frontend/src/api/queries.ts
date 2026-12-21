@@ -6,7 +6,6 @@ import type {
   Product, Recipe, ShoppingList, Stock,
 } from "./types";
 
-// Поръчките се движат и без участието на потребителя, затова тези данни се опресняват сами.
 const LIVE = { refetchInterval: 8000 };
 
 export const useMe = (enabled: boolean) => useQuery({ queryKey: ["me"], queryFn: () => api.get<Me>("/me"), enabled });
@@ -26,10 +25,6 @@ export const useEvents = () => useQuery({ queryKey: ["events"], queryFn: () => a
 export const useAudit = () => useQuery({ queryKey: ["audit"], queryFn: () => api.get<AuditEntry[]>("/audit") });
 export const useHousehold = () => useQuery({ queryKey: ["household"], queryFn: () => api.get<Household>("/household") });
 
-/**
- * Действие, след което всичко се опреснява: изваден продукт може да промени поръчки, бюджет и известия наведнъж.
- * Грешките се показват като съобщение, освен ако формата не ги показва сама.
- */
 export function useAction<TInput = void, TResult = unknown>(
   run: (input: TInput) => Promise<TResult>,
   options: { success?: string | ((result: TResult, input: TInput) => string); quiet?: boolean } = {},
@@ -43,8 +38,8 @@ export function useAction<TInput = void, TResult = unknown>(
       const message = typeof options.success === "function" ? options.success(result, input) : options.success;
       if (orderIds.length > 0) {
         toast.show({
-          message: `${message ? `${message} ` : ""}Създадена е поръчка №${orderIds.join(", №")}.`,
-          link: { to: `/orders/${orderIds[0]}`, label: "Виж поръчката" },
+          message: `${message ? `${message} ` : ""}Created order #${orderIds.join(", #")}.`,
+          link: { to: `/orders/${orderIds[0]}`, label: "View order" },
         });
       } else if (message) {
         toast.show({ message });

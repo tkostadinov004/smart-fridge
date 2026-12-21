@@ -39,28 +39,28 @@ export function App() {
   if (me.error && !me.data) {
     return (
       <main className="lonely">
-        <h1>Хладилникът не се отваря</h1>
+        <h1>The fridge won't open</h1>
         <p>{me.error.message}</p>
         <div className="actions">
-          <button type="button" className="button" onClick={() => me.refetch()}>Опитай пак</button>
-          <button type="button" className="button button-quiet" onClick={signOut}>Изход</button>
+          <button type="button" className="button" onClick={() => me.refetch()}>Try again</button>
+          <button type="button" className="button button-quiet" onClick={signOut}>Sign out</button>
         </div>
       </main>
     );
   }
-  if (!me.data) return <p className="lonely loading" role="status">Отваряне</p>;
+  if (!me.data) return <p className="lonely loading" role="status">Opening</p>;
   return <Shell me={me.data} onSignOut={signOut} />;
 }
 
 const LINKS = [
-  { to: "/", label: "Хладилник" },
-  { to: "/list", label: "Списък" },
-  { to: "/orders", label: "Поръчки" },
-  { to: "/recipes", label: "Рецепти" },
-  { to: "/rules", label: "Правила" },
-  { to: "/money", label: "Разходи" },
-  { to: "/history", label: "История" },
-  { to: "/household", label: "Домакинство" },
+  { to: "/", label: "Fridge" },
+  { to: "/list", label: "List" },
+  { to: "/orders", label: "Orders" },
+  { to: "/recipes", label: "Recipes" },
+  { to: "/rules", label: "Rules" },
+  { to: "/money", label: "Spending" },
+  { to: "/history", label: "History" },
+  { to: "/household", label: "Household" },
 ];
 
 function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
@@ -74,16 +74,16 @@ function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
 
   return (
     <div className="app">
-      <a className="skip" href="#content">Към съдържанието</a>
+      <a className="skip" href="#content">Skip to content</a>
       <aside className={menuOpen ? "door door-open" : "door"}>
         <div className="door-top">
           <Link to="/" className="brand">{me.householdName}</Link>
           <button type="button" className="menu-button" aria-expanded={menuOpen} onClick={() => setMenuOpen(!menuOpen)}>
-            {menuOpen ? "Затвори" : "Меню"}
+            {menuOpen ? "Close" : "Menu"}
           </button>
         </div>
         <div className="door-inside">
-          <nav aria-label="Основна навигация">
+          <nav aria-label="Main navigation">
             {LINKS.map((link) => (
               <NavLink key={link.to} to={link.to} end={link.to === "/"}>{link.label}</NavLink>
             ))}
@@ -91,7 +91,7 @@ function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
           <DoorNote owner={owner} />
           <div className="door-user">
             <span>{me.name}</span>
-            <button type="button" onClick={onSignOut}>Изход</button>
+            <button type="button" onClick={onSignOut}>Sign out</button>
           </div>
         </div>
       </aside>
@@ -114,7 +114,6 @@ function Shell({ me, onSignOut }: { me: Me; onSignOut: () => void }) {
   );
 }
 
-/** Бележката с магнит на вратата: най-спешната поръчка, за която трябва човек. */
 function DoorNote({ owner }: { owner: boolean }) {
   const orders = useOrders().data ?? [];
   const waiting = orders.filter((order) => order.status === "AWAITING_APPROVAL" || order.status === "PAYMENT_FAILED");
@@ -125,14 +124,14 @@ function DoorNote({ owner }: { owner: boolean }) {
 
   const others = waiting.length + scheduled.length + shipped.length - 1;
   const title = waiting.length > 0
-    ? order.status === "PAYMENT_FAILED" ? "Плащането не мина" : owner ? "Чака вашето „да“" : "Чака собственика"
-    : scheduled.length > 0 ? `Тръгва сама ${timeLeft(order.reviewUntil!)}` : "Доставката пътува";
+    ? order.status === "PAYMENT_FAILED" ? "Payment failed" : owner ? "Waiting for your approval" : "Waiting for the owner"
+    : scheduled.length > 0 ? `Goes out on its own ${timeLeft(order.reviewUntil!)}` : "Delivery on the way";
   return (
     <Link to={`/orders/${order.id}`} className="door-note">
       <strong>{title}</strong>
       <span>{order.triggerNote}</span>
       <span className="door-note-total">{money(order.total)}</span>
-      {others > 0 && <small>и още {count(others, "поръчка", "поръчки")}</small>}
+      {others > 0 && <small>and {count(others, "more order", "more orders")}</small>}
     </Link>
   );
 }
@@ -153,11 +152,11 @@ function Bell() {
   return (
     <div className="bell" onKeyDown={(event) => event.key === "Escape" && open && toggle()}>
       <button type="button" aria-expanded={open} onClick={toggle} className="bell-button">
-        Известия{unread > 0 && <span className="badge" aria-label={`${unread} непрочетени`}>{unread}</span>}
+        Notifications{unread > 0 && <span className="badge" aria-label={`${unread} unread`}>{unread}</span>}
       </button>
       {open && (
         <div className="bell-panel">
-          {notifications.length === 0 && <p>Няма известия. Тук ще видите поръчки, плащания и изтичащи срокове.</p>}
+          {notifications.length === 0 && <p>No notifications. Orders, payments and expiry dates will show up here.</p>}
           <ul>
             {notifications.map((item) => (
               <li key={item.id} className={item.read ? "" : "unread"}>

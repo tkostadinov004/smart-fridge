@@ -39,7 +39,6 @@ main:focus { outline: none; }
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 20; background: #fff; padding: 0.5rem 1rem; }
 
-/* Рамка: вратата отляво, осветената вътрешност отдясно */
 .app { display: grid; grid-template-columns: 250px minmax(0, 1fr); min-height: 100vh; }
 .door {
   position: sticky; top: 0; height: 100vh; overflow-y: auto;
@@ -84,7 +83,6 @@ main:focus { outline: none; }
 .page-header { display: flex; justify-content: space-between; align-items: center; gap: 1rem 2rem; flex-wrap: wrap; margin-bottom: 1.6rem; }
 .page-header p { color: var(--ink-soft); margin-top: 0.3rem; max-width: 62ch; }
 
-/* Бутони */
 .button {
   border: 2px solid var(--enamel); background: var(--enamel); color: #fff; font-weight: 650;
   padding: 0.5rem 1.05rem; border-radius: var(--radius); line-height: 1.3;
@@ -102,7 +100,6 @@ main:focus { outline: none; }
 .icon-button { background: none; border: 0; padding: 0.4rem; display: inline-flex; border-radius: var(--radius); }
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem; }
 
-/* Рафтове */
 .shelves { display: flex; flex-wrap: wrap; gap: 2.2rem 1.5rem; }
 .shelf { display: flex; flex-direction: column; min-width: 0; }
 .shelf > ul { display: flex; flex-wrap: wrap; gap: 1.2rem 0.4rem; padding: 0 0.5rem; }
@@ -139,7 +136,6 @@ main:focus { outline: none; }
 .fill-sweets .vessel-fill { fill: #b98468; }
 .fill-alcohol .vessel-fill { fill: #cdb04a; }
 
-/* Панели и редове */
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.15rem 1.3rem 1.3rem; }
 .panel > h2 + * { margin-top: 0.7rem; }
 .panel > .actions { margin-top: 1rem; }
@@ -167,7 +163,6 @@ main:focus { outline: none; }
 .stack .notice, .stack-wide .notice { margin-bottom: 0; }
 .loading { color: var(--ink-soft); }
 
-/* Поръчка */
 .approve { background: var(--butter); color: #3b2f00; border-radius: var(--radius); padding: 1.15rem 1.3rem 1.3rem; display: grid; gap: 0.9rem; }
 .approve strong { font: 700 1.3rem/1.2 var(--condensed); }
 .approve .button-quiet { border-color: #a88c21; color: #3b2f00; }
@@ -197,7 +192,6 @@ main:focus { outline: none; }
 .quote-best { border-color: var(--leaf); background: var(--leaf-soft); }
 .quote-total { font: 800 1.35rem/1.2 var(--condensed); white-space: nowrap; }
 
-/* Форми */
 .field { display: grid; gap: 0.25rem; align-content: start; min-width: 0; }
 .field label, .picker > label, legend { font-weight: 650; }
 input:not([type="checkbox"], [type="radio"]), select, textarea { width: 100%; min-width: 0; padding: 0.5rem 0.7rem; border: 2px solid #9fbcc0; border-radius: var(--radius); background: #fff; min-height: 2.75rem; }
@@ -233,7 +227,6 @@ legend { padding: 0; margin-bottom: 0.45rem; }
 .consent-on { background: var(--leaf-soft); }
 .consent p { max-width: 60ch; margin-top: 0.2rem; }
 
-/* Диалози */
 .dialog { width: min(34rem, calc(100vw - 1.5rem)); max-height: calc(100dvh - 2rem); border: 0; border-radius: 10px; padding: 0; color: inherit; background: var(--panel); box-shadow: 0 25px 60px rgb(8 40 44 / 0.4); }
 .dialog::backdrop { background: rgb(8 40 44 / 0.55); }
 .dialog-body { padding: 1.3rem 1.5rem 1.5rem; display: grid; gap: 1rem; }
@@ -257,7 +250,6 @@ legend { padding: 0; margin-bottom: 0.45rem; }
 .ingredient-rows { display: grid; gap: 0.6rem; }
 .ingredient-rows > div { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto; gap: 0.7rem; align-items: center; }
 
-/* Рецепти, разходи, домакинство */
 .recipes { display: grid; grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr)); gap: 1.25rem; }
 .recipe { display: flex; flex-direction: column; }
 .recipe > .actions { margin-top: auto; padding-top: 1rem; }
@@ -281,7 +273,6 @@ legend { padding: 0; margin-bottom: 0.45rem; }
 .invite { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .invite output { display: block; font: 800 2rem/1.2 var(--condensed); letter-spacing: 0.12em; margin-top: 0.5rem; user-select: all; }
 
-/* Известия */
 .bell { position: relative; display: flex; justify-content: flex-end; margin-bottom: 0.4rem; }
 .bell-button { background: none; border: 0; padding: 0.3rem 0.2rem; font-weight: 650; color: var(--enamel-deep); display: inline-flex; align-items: center; gap: 0.45rem; }
 .badge { background: var(--tomato); color: #fff; border-radius: 99px; min-width: 1.45rem; padding: 0 0.4rem; font-size: 0.85rem; line-height: 1.45rem; text-align: center; }
@@ -298,7 +289,6 @@ legend { padding: 0; margin-bottom: 0.45rem; }
 .toast a { color: var(--butter); font-weight: 650; white-space: nowrap; }
 .toast-error { background: #93190f; }
 
-/* Вход */
 .auth { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
 .auth-door { background: var(--enamel); color: #fff; box-shadow: inset -14px 0 0 var(--enamel-deep); padding: clamp(2rem, 6vw, 5rem); display: flex; flex-direction: column; justify-content: center; gap: 1.3rem; }
 .auth-door h1 { font-size: clamp(2.4rem, 5vw, 4rem); max-width: 12ch; }

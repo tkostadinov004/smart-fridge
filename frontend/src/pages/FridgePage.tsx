@@ -21,20 +21,20 @@ export function FridgePage({ owner }: { owner: boolean }) {
     <>
       <header className="page-header">
         <div>
-          <h1>Хладилник</h1>
+          <h1>Fridge</h1>
           {stock.data && <p>{summary(stock.data)}</p>}
         </div>
-        <button type="button" className="button" onClick={() => setAdding(true)}>Сложи продукт</button>
+        <button type="button" className="button" onClick={() => setAdding(true)}>Add product</button>
       </header>
 
       {policy?.vacationUntil && daysUntil(policy.vacationUntil) >= 0 && (
-        <p className="notice">Режим „ваканция“ до {day(policy.vacationUntil)}: нищо не се поръчва автоматично. <Link to="/rules">Промени</Link></p>
+        <p className="notice">Vacation mode until {day(policy.vacationUntil)}: nothing is ordered automatically. <Link to="/rules">Change</Link></p>
       )}
 
       <Loaded query={stock}>
         {(items) => items.length === 0 ? (
           <div className="shelf shelf-empty">
-            <p>Рафтовете са празни. Сложете първия продукт и му задайте минимум, за да се поръчва сам.</p>
+            <p>The shelves are empty. Add your first product and set a minimum so it gets reordered automatically.</p>
           </div>
         ) : (
           <div className="shelves">
@@ -60,7 +60,7 @@ function ShelfItem({ item, onOpen }: { item: Stock; onOpen: () => void }) {
   const step = Math.min(stepFor(item.unit), item.quantity);
   const consume = useAction(
     () => api.post<FridgeChange>("/fridge/consume", { productId: item.productId, quantity: step, thrownAway: false }),
-    { success: `Извадихте ${amount(step, item.unit)} „${item.name}“.` },
+    { success: `You took out ${amount(step, item.unit)} of “${item.name}”.` },
   );
   const minimum = item.rule && item.rule.minQuantity > 0 ? item.rule.minQuantity / item.fullQuantity : null;
   const note = noteFor(item);
@@ -74,7 +74,7 @@ function ShelfItem({ item, onOpen }: { item: Stock; onOpen: () => void }) {
         <span className={note.urgent ? "item-note urgent" : "item-note"}>{note.text}</span>
       </button>
       <button type="button" className="item-take" disabled={item.quantity === 0 || consume.isPending}
-        onClick={() => consume.mutate()} aria-label={`Извади ${amount(step || stepFor(item.unit), item.unit)} ${item.name}`}>
+        onClick={() => consume.mutate()} aria-label={`Take out ${amount(step || stepFor(item.unit), item.unit)} of ${item.name}`}>
         −{amount(step || stepFor(item.unit), item.unit)}
       </button>
     </li>
@@ -83,13 +83,13 @@ function ShelfItem({ item, onOpen }: { item: Stock; onOpen: () => void }) {
 
 function noteFor(item: Stock): { text: string; urgent: boolean } {
   const days = item.nearestExpiry ? daysUntil(item.nearestExpiry) : null;
-  if (days !== null && days < 0) return { text: "С изтекъл срок", urgent: true };
-  if (item.onOrder > 0) return { text: `Поръчани ${amount(item.onOrder, item.unit)}`, urgent: false };
-  if (item.quantity === 0) return { text: "Свърши", urgent: true };
-  if (item.low) return { text: "На минимума", urgent: true };
-  if (days === 0) return { text: "Изтича днес", urgent: true };
-  if (days === 1) return { text: "Изтича утре", urgent: true };
-  if (days !== null && days <= 14) return { text: `До ${day(item.nearestExpiry!)}`, urgent: false };
+  if (days !== null && days < 0) return { text: "Expired", urgent: true };
+  if (item.onOrder > 0) return { text: `${amount(item.onOrder, item.unit)} on order`, urgent: false };
+  if (item.quantity === 0) return { text: "Out", urgent: true };
+  if (item.low) return { text: "At minimum", urgent: true };
+  if (days === 0) return { text: "Expires today", urgent: true };
+  if (days === 1) return { text: "Expires tomorrow", urgent: true };
+  if (days !== null && days <= 14) return { text: `Until ${day(item.nearestExpiry!)}`, urgent: false };
   return { text: "", urgent: false };
 }
 
@@ -98,9 +98,9 @@ function summary(items: Stock[]): string {
   const low = items.filter((item) => item.low).length;
   const expiring = inside.filter((item) => item.nearestExpiry && daysUntil(item.nearestExpiry) <= 2).length;
   return [
-    count(inside.length, "продукт вътре", "продукта вътре"),
-    low > 0 && count(low, "е на минимума", "са на минимума"),
-    expiring > 0 && count(expiring, "изтича до два дни", "изтичат до два дни"),
+    count(inside.length, "product inside", "products inside"),
+    low > 0 && count(low, "at minimum", "at minimum"),
+    expiring > 0 && count(expiring, "expiring within two days", "expiring within two days"),
   ].filter(Boolean).join(", ") + ".";
 }
 

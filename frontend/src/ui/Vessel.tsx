@@ -1,7 +1,6 @@
 import { useId } from "react";
 import type { Category, VesselShape } from "../api/types";
 
-/** Съд, който се пълни според количеството. Прекъснатата линия е минимумът, при който продуктът се поръчва. */
 const SHAPES: Record<VesselShape, { body: string; top: number; details: string }> = {
   CARTON: { body: "M14 36 L25 16 H55 L66 36 V106 H14 Z", top: 18, details: "M14 36 H66 M25 16 V9 H55 V16" },
   BOTTLE: { body: "M32 12 H48 V30 C48 40 61 42 61 56 V100 Q61 106 55 106 H25 Q19 106 19 100 V56 C19 42 32 40 32 30 Z", top: 20, details: "M31 12 V6 H49 V12" },

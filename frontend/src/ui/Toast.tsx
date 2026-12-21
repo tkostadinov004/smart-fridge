@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                 {toast.link.label}
               </Link>
             )}
-            <button type="button" className="icon-button" aria-label="Затвори съобщението" onClick={() => setToast(null)}>
+            <button type="button" className="icon-button" aria-label="Close message" onClick={() => setToast(null)}>
               <CloseIcon />
             </button>
           </div>

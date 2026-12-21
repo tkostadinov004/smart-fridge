@@ -17,7 +17,6 @@ export const token = {
 
 let onExpired = () => {};
 
-/** Извиква се, когато сървърът вече не приема токена. */
 export function setSessionExpiredHandler(handler: () => void) {
   onExpired = handler;
 }
@@ -36,13 +35,13 @@ async function request<T>(method: string, path: string, body?: unknown): Promise
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   } catch {
-    throw new ApiError(0, "Няма връзка със сървъра. Проверете дали е пуснат и опитайте пак.");
+    throw new ApiError(0, "Can't reach the server. Check that it is running and try again.");
   }
 
   const text = await response.text();
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith("/auth/")) onExpired();
-    throw new ApiError(response.status, messageFrom(text) ?? `Сървърът върна грешка ${response.status}. Опитайте пак.`);
+    throw new ApiError(response.status, messageFrom(text) ?? `The server returned error ${response.status}. Please try again.`);
   }
   return (text ? JSON.parse(text) : undefined) as T;
 }
@@ -63,8 +62,6 @@ export const api = {
   delete: <T = void>(path: string) => request<T>("DELETE", path),
 };
 
-/** Номер на едно намерение на потребителя. Сървърът изпълнява всеки номер най-много веднъж. */
 export function newRequestId(): string {
-  // randomUUID липсва, когато страницата е отворена през http от друг компютър.
   return crypto.randomUUID?.() ?? Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

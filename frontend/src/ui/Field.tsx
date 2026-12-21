@@ -1,6 +1,5 @@
 import { cloneElement, isValidElement, useId, type ReactElement, type ReactNode } from "react";
 
-/** Етикет, поле, помощен текст и грешка, свързани за екранни четци. */
 export function Field({ label, hint, error, children }: {
   label: string;
   hint?: ReactNode;
@@ -25,7 +24,6 @@ export function Field({ label, hint, error, children }: {
   );
 }
 
-/** Число с мярка в края. Приема запетая. */
 export function NumberInput({ value, onChange, suffix, ...rest }: {
   value: string;
   onChange: (value: string) => void;
@@ -74,7 +72,6 @@ export function Choices<T extends string | number>({ legend, options, selected, 
   );
 }
 
-/** Общият вид на зареждане и грешка за всяка страница. */
 export function Loaded<T>({ query, children }: {
   query: { data?: T; error: Error | null; refetch: () => unknown };
   children: (data: T) => ReactNode;
@@ -84,9 +81,9 @@ export function Loaded<T>({ query, children }: {
     return (
       <div className="notice notice-error">
         <p>{query.error.message}</p>
-        <button type="button" className="button button-quiet" onClick={() => query.refetch()}>Опитай пак</button>
+        <button type="button" className="button button-quiet" onClick={() => query.refetch()}>Try again</button>
       </div>
     );
   }
-  return <p className="loading" role="status">Зареждане</p>;
+  return <p className="loading" role="status">Loading</p>;
 }

@@ -6,20 +6,20 @@ import { dateTime, money, timeLeft } from "../ui/format";
 import { statusLabel } from "../ui/labels";
 
 const GROUPS: { title: string; statuses: OrderStatus[] }[] = [
-  { title: "Трябва ви решение", statuses: ["AWAITING_APPROVAL", "PAYMENT_FAILED"] },
-  { title: "В движение", statuses: ["SCHEDULED", "PAID", "SHIPPED"] },
-  { title: "Приключени", statuses: ["DELIVERED", "CANCELLED"] },
+  { title: "Needs your decision", statuses: ["AWAITING_APPROVAL", "PAYMENT_FAILED"] },
+  { title: "In progress", statuses: ["SCHEDULED", "PAID", "SHIPPED"] },
+  { title: "Completed", statuses: ["DELIVERED", "CANCELLED"] },
 ];
 
 export function OrdersPage() {
   const orders = useOrders();
   return (
     <>
-      <header className="page-header"><div><h1>Поръчки</h1></div></header>
+      <header className="page-header"><div><h1>Orders</h1></div></header>
       <Loaded query={orders}>
         {(all) => all.length === 0 ? (
           <div className="panel">
-            <p>Още няма поръчки. Първата ще се появи, когато продукт стигне минимума си, или когато я подготвите от <Link to="/list">списъка</Link>.</p>
+            <p>No orders yet. The first one will appear when a product reaches its minimum, or when you prepare one from the <Link to="/list">list</Link>.</p>
           </div>
         ) : (
           <div className="stack-wide">
@@ -46,7 +46,7 @@ function Row({ order }: { order: OrderSummary }) {
         <span className="rows-main">
           <strong>{order.triggerNote}</strong>
           <small>
-            №{order.id} от {order.merchant}, {order.origin === "AUTO" ? "създадена автоматично" : "създадена от вас"} {dateTime(order.createdAt)}
+            #{order.id} from {order.merchant}, {order.origin === "AUTO" ? "created automatically" : "created by you"} {dateTime(order.createdAt)}
           </small>
         </span>
         <Status order={order} />
@@ -60,7 +60,7 @@ export function Status({ order }: { order: OrderSummary }) {
   return (
     <span className={`status status-${order.status.toLowerCase().replace("_", "-")}`}>
       {order.status === "SCHEDULED" && order.reviewUntil
-        ? `Тръгва сама ${timeLeft(order.reviewUntil)}`
+        ? `Goes out on its own ${timeLeft(order.reviewUntil)}`
         : statusLabel(order.status, order.paymentType)}
     </span>
   );

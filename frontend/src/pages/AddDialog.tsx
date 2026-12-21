@@ -14,7 +14,7 @@ export function AddDialog({ onClose }: { onClose: () => void }) {
   const [newName, setNewName] = useState<string>();
 
   return (
-    <Dialog title={product ? product.name : newName !== undefined ? "Нов продукт" : "Какво слагате?"} onClose={onClose}>
+    <Dialog title={product ? product.name : newName !== undefined ? "New product" : "What are you adding?"} onClose={onClose}>
       {product ? (
         <QuantityForm product={product} onClose={onClose} />
       ) : newName !== undefined ? (
@@ -36,7 +36,7 @@ function QuantityForm({ product, onClose }: { product: Product; onClose: () => v
     () => api.post("/fridge/add", {
       productId: product.id, quantity: parseNumber(quantity), brand: brand || null, expiresOn: expiresOn || null,
     }),
-    { success: `„${product.name}“ е в хладилника.` },
+    { success: `“${product.name}” is in the fridge.` },
   );
   const valid = parseNumber(quantity) > 0;
 
@@ -47,18 +47,18 @@ function QuantityForm({ product, onClose }: { product: Product; onClose: () => v
 
   return (
     <form onSubmit={submit} className="stack">
-      <Field label="Количество" error={quantity && !valid ? "Въведете число, например 1,5." : undefined}>
+      <Field label="Quantity" error={quantity && !valid ? "Enter a number, for example 1.5." : undefined}>
         <NumberInput value={quantity} onChange={setQuantity} suffix={product.unit} autoFocus />
       </Field>
-      <Field label="Марка (по желание)">
+      <Field label="Brand (optional)">
         <input value={brand} onChange={(event) => setBrand(event.target.value)} maxLength={80} />
       </Field>
-      <Field label="Срок на годност (по желание)"
-        hint={`Ако го пропуснете, се приема обичайният: ${product.shelfLifeDays} дни.`}>
+      <Field label="Expiry date (optional)"
+        hint={`If left empty, the usual shelf life applies: ${product.shelfLifeDays} days.`}>
         <input type="date" value={expiresOn} onChange={(event) => setExpiresOn(event.target.value)} />
       </Field>
       <div className="actions">
-        <button className="button" disabled={!valid || add.isPending}>Сложи в хладилника</button>
+        <button className="button" disabled={!valid || add.isPending}>Put in the fridge</button>
       </div>
     </form>
   );
@@ -83,28 +83,28 @@ function NewProductForm({ name: initialName, onCreated, onBack }: {
 
   return (
     <form onSubmit={submit} className="stack">
-      <p className="field-hint">Вижда се само във вашето домакинство. Търговците не го предлагат, затова не се поръчва автоматично.</p>
-      <Field label="Име"><input value={name} required maxLength={120} onChange={(event) => setName(event.target.value)} /></Field>
+      <p className="field-hint">Visible only in your household. Merchants don't sell it, so it is never ordered automatically.</p>
+      <Field label="Name"><input value={name} required maxLength={120} onChange={(event) => setName(event.target.value)} /></Field>
       <div className="row">
-        <Field label="Категория">
+        <Field label="Category">
           <select value={category} onChange={(event) => setCategory(event.target.value as Category)}>
             {Object.entries(CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
         </Field>
-        <Field label="Мярка">
+        <Field label="Unit">
           <select value={unit} onChange={(event) => setUnit(event.target.value)}>
-            <option value="pcs">брой</option>
-            <option value="l">литър</option>
-            <option value="kg">килограм</option>
+            <option value="pcs">piece</option>
+            <option value="l">litre</option>
+            <option value="kg">kilogram</option>
           </select>
         </Field>
       </div>
-      <Field label="Обичайна трайност"><NumberInput value={shelfLife} onChange={setShelfLife} suffix="дни" /></Field>
+      <Field label="Usual shelf life"><NumberInput value={shelfLife} onChange={setShelfLife} suffix="days" /></Field>
       <div className="actions">
         <button className="button" disabled={!name.trim() || !Number.isInteger(parseNumber(shelfLife)) || parseNumber(shelfLife) < 1 || create.isPending}>
-          Продължи
+          Continue
         </button>
-        <button type="button" className="button button-quiet" onClick={onBack}>Назад</button>
+        <button type="button" className="button button-quiet" onClick={onBack}>Back</button>
       </div>
     </form>
   );

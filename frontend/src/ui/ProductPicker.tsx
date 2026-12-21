@@ -2,7 +2,6 @@ import { useId, useState } from "react";
 import type { Product } from "../api/types";
 import { CATEGORIES } from "./labels";
 
-/** Търсене по име или баркод. Баркод четец, който „пише“ цифрите, избира продукта направо. */
 export function ProductPicker({ products, onPick, autoFocus, onCreate }: {
   products: Product[];
   onPick: (product: Product) => void;
@@ -11,9 +10,9 @@ export function ProductPicker({ products, onPick, autoFocus, onCreate }: {
 }) {
   const [text, setText] = useState("");
   const listId = useId();
-  const term = text.trim().toLocaleLowerCase("bg");
+  const term = text.trim().toLocaleLowerCase();
   const matches = products
-    .filter((product) => !term || product.name.toLocaleLowerCase("bg").includes(term) || product.barcode === term)
+    .filter((product) => !term || product.name.toLocaleLowerCase().includes(term) || product.barcode === term)
     .slice(0, term ? 8 : 6);
 
   function change(value: string) {
@@ -24,14 +23,14 @@ export function ProductPicker({ products, onPick, autoFocus, onCreate }: {
 
   return (
     <div className="picker">
-      <label htmlFor={listId}>Име или баркод</label>
+      <label htmlFor={listId}>Name or barcode</label>
       <input
         id={listId}
         type="search"
         value={text}
         autoFocus={autoFocus}
         autoComplete="off"
-        placeholder="Например: мляко"
+        placeholder="For example: milk"
         onChange={(event) => change(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === "Enter") {
@@ -51,10 +50,10 @@ export function ProductPicker({ products, onPick, autoFocus, onCreate }: {
         ))}
         {matches.length === 0 && (
           <li className="picker-empty">
-            Няма „{text.trim()}“ в каталога.
+            No “{text.trim()}” in the catalog.
             {onCreate && (
               <button type="button" className="button button-quiet" onClick={() => onCreate(text.trim())}>
-                Добави нов продукт
+                Add new product
               </button>
             )}
           </li>
