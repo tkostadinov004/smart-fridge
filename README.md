@@ -3,7 +3,7 @@
 Уеб приложение, което следи наличностите, подготвя поръчка, когато нещо стигне минимума си, и плаща само в границите,
 които собственикът е разрешил.
 
-- **Back-end:** Java 21, Spring Boot 3.5, Spring Data JPA (Hibernate 6), Spring Security с JWT, Flyway, PostgreSQL
+- **Back-end:** Java 23, Spring Boot 3.5, Spring Data JPA (Hibernate 6), Spring Security с JWT, Flyway, PostgreSQL
 - **Front-end:** React 19, TypeScript, Vite, TanStack Query
 
 ## Пускане
