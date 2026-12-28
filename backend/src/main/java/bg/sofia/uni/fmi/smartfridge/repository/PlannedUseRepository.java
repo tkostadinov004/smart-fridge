@@ -13,4 +13,6 @@ public interface PlannedUseRepository extends JpaRepository<PlannedUse, Long> {
     List<PlannedUse> findByHouseholdIdAndStatusOrderByPlannedFor(Long householdId, PlanStatus status);
 
     Optional<PlannedUse> findByIdAndHouseholdId(Long id, Long householdId);
+
+    boolean existsByRecipeIdAndStatus(Long recipeId, PlanStatus status);
 }

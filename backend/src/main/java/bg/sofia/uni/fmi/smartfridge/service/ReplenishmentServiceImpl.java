@@ -48,6 +48,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -68,9 +69,11 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
     private final NotificationRepository notifications;
     private final Clock clock;
 
-    public ReplenishmentServiceImpl(HouseholdGuard guard, StockService stock, BasketPlanner planner, OrderDecisionService decider,
+    public ReplenishmentServiceImpl(HouseholdGuard guard, StockService stock, BasketPlanner planner,
+                                    OrderDecisionService decider,
                                     JournalService journal, PolicyRepository policies, MerchantRepository merchants,
-                                    OfferRepository offers, PurchaseOrderRepository orders, ShoppingItemRepository shopping,
+                                    OfferRepository offers, PurchaseOrderRepository orders,
+                                    ShoppingItemRepository shopping,
                                     NotificationRepository notifications, Clock clock) {
         this.guard = guard;
         this.stock = stock;
@@ -99,13 +102,13 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
         }
 
         List<PurchaseOrder> drafts = orders.findByStatuses(householdId,
-                        EnumSet.of(OrderStatus.AWAITING_APPROVAL, OrderStatus.SCHEDULED)).stream()
-                .filter(order -> order.getOrigin() == OrderOrigin.AUTO && !order.isEdited()
-                        && order.getPaymentAttempts() == 0)
-                .toList();
+                EnumSet.of(OrderStatus.AWAITING_APPROVAL, OrderStatus.SCHEDULED)).stream()
+            .filter(order -> order.getOrigin() == OrderOrigin.AUTO && !order.isEdited()
+                && order.getPaymentAttempts() == 0)
+            .toList();
         Set<Long> draftIds = drafts.stream().map(PurchaseOrder::getId).collect(Collectors.toSet());
         List<Need> needs = new ArrayList<>(toReorder(stock.levels(householdId, draftIds)).stream()
-                .map(this::needFor).toList());
+            .map(this::needFor).toList());
         List<ShoppingItem> listed = listedItems(householdId, draftIds);
         needs.addAll(needsFrom(listed));
         needs = merge(needs);
@@ -113,8 +116,13 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
         if (policy.getGroupingMode() == GroupingMode.GROUPED && !groupIsReady(policy, needs)) {
             return List.of();
         }
-        drafts.forEach(this::absorb);
-        return create(policy, needs, listed, OrderOrigin.AUTO, null, Constants.SYSTEM_ACTOR);
+
+        List<Long> created = create(policy, needs, listed, OrderOrigin.AUTO, null, Constants.SYSTEM_ACTOR);
+        if (!created.isEmpty()) {
+            Long targetOrderId = created.get(0);
+            drafts.forEach(draft -> absorb(draft, targetOrderId));
+        }
+        return created;
     }
 
     @Transactional
@@ -131,8 +139,8 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
         List<Long> created = create(policy, needs, listed, OrderOrigin.MANUAL, maxTotal, user.name());
         if (created.isEmpty()) {
             throw new NothingToOrderException(maxTotal == null
-                    ? ExceptionMessages.Shopping.noMerchant()
-                    : ExceptionMessages.Shopping.budgetTooLow(TextUtils.money(maxTotal)));
+                ? ExceptionMessages.Shopping.noMerchant()
+                : ExceptionMessages.Shopping.budgetTooLow(TextUtils.money(maxTotal)));
         }
         return created;
     }
@@ -161,35 +169,37 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
     private List<StockLevel> toReorder(List<StockLevel> levels) {
         Instant now = clock.instant();
         return levels.stream()
-                .filter(level -> level.isLow() && !level.isSnoozed(now) && level.onOrder().signum() == 0
-                        && level.refillQuantity().signum() > 0)
-                .toList();
+            .filter(level -> level.isLow() && !level.isSnoozed(now) && level.onOrder().signum() == 0
+                && level.refillQuantity().signum() > 0)
+            .toList();
     }
 
     private Need needFor(StockLevel level) {
         String unit = level.product().getUnit();
         String reason = TextUtils.sentence("Stock " + TextUtils.quantity(level.quantity(), unit) + ", minimum "
-                + TextUtils.quantity(level.rule().getMinQuantity(), unit));
+            + TextUtils.quantity(level.rule().getMinQuantity(), unit));
         return new Need(level.product(), level.refillQuantity(), Set.copyOf(level.rule().getBrands()), reason,
-                level.quantity().signum() == 0 ? 0 : 1);
+            level.quantity().signum() == 0 ? 0 : 1);
     }
 
     private List<ShoppingItem> listedItems(Long householdId, Set<Long> draftIds) {
-        return shopping.findByStatuses(householdId, EnumSet.of(ShoppingStatus.ACCEPTED, ShoppingStatus.ORDERED)).stream()
-                .filter(item -> item.getStatus() == ShoppingStatus.ACCEPTED || draftIds.contains(item.getOrderId()))
-                .toList();
+        return shopping.findByStatuses(householdId, EnumSet.of(ShoppingStatus.ACCEPTED, ShoppingStatus.ORDERED))
+            .stream()
+            .filter(item -> item.getStatus() == ShoppingStatus.ACCEPTED || draftIds.contains(item.getOrderId()))
+            .toList();
     }
 
     private List<Need> needsFrom(List<ShoppingItem> listed) {
         return listed.stream().map(item -> new Need(item.getProduct(), item.getQuantity(), Set.of(),
-                "On the list from " + item.getAddedBy() + (item.getNote() == null ? "" : " (" + item.getNote() + ")") + ".",
-                2)).toList();
+            "On the list from " + item.getAddedBy() + (item.getNote() == null ? "" : " (" + item.getNote() + ")") + ".",
+            2)).toList();
     }
 
     private static List<Need> merge(Collection<Need> needs) {
         Map<Long, Need> byProduct = new LinkedHashMap<>();
         for (Need need : needs) {
-            byProduct.merge(need.product().getId(), need, (a, b) -> new Need(a.product(), a.quantity().add(b.quantity()),
+            byProduct.merge(need.product().getId(), need,
+                (a, b) -> new Need(a.product(), a.quantity().add(b.quantity()),
                     a.brands().isEmpty() ? b.brands() : a.brands(), a.reason() + " " + b.reason(),
                     Math.min(a.priority(), b.priority())));
         }
@@ -202,17 +212,20 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
         }
         BigDecimal minTotal = policy.getGroupMinTotal();
         return minTotal != null && planner.best(needs, offersFor(needs), allowedMerchants(policy))
-                .filter(quote -> quote.subtotal().compareTo(minTotal) >= 0).isPresent();
+            .filter(quote -> quote.subtotal().compareTo(minTotal) >= 0).isPresent();
     }
 
-    private void absorb(PurchaseOrder draft) {
-        shopping.findByOrderId(draft.getId()).forEach(item -> {
-            item.setStatus(ShoppingStatus.ACCEPTED);
-            item.setOrderId(null);
-        });
+    private void absorb(PurchaseOrder draft, Long newOrderId) {
+        shopping.findByOrderId(draft.getId()).stream()
+            .filter(item -> Objects.equals(draft.getId(), item.getOrderId()))
+            .forEach(item -> {
+                item.setStatus(ShoppingStatus.ACCEPTED);
+                item.setOrderId(null);
+            });
         notifications.deleteAll(notifications.findByHouseholdIdAndOrderId(draft.getHouseholdId(), draft.getId()));
         journal.audit(draft.getHouseholdId(), Constants.SYSTEM_ACTOR, "Draft merged",
-                "Draft #" + draft.getId() + " is merged into a new order so that only one delivery is paid.", draft.getId());
+            "Draft #" + draft.getId() + " is merged into order #" + newOrderId + " so that only one delivery is paid.",
+            newOrderId);
         orders.delete(draft);
     }
 
@@ -227,8 +240,8 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
 
         while (!remaining.isEmpty()) {
             Optional<Quote> best = budgetLeft == null
-                    ? planner.best(remaining, available, allowed)
-                    : planner.bestWithin(remaining, available, allowed, budgetLeft);
+                ? planner.best(remaining, available, allowed)
+                : planner.bestWithin(remaining, available, allowed, budgetLeft);
             if (best.isEmpty()) {
                 break;
             }
@@ -236,7 +249,7 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
             PurchaseOrder order = save(policy, quote, origin, actor);
             created.add(order.getId());
             Set<Long> covered = quote.picks().stream().map(pick -> pick.need().product().getId())
-                    .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
             listed.stream().filter(item -> covered.contains(item.getProduct().getId())).forEach(item -> {
                 item.setStatus(ShoppingStatus.ORDERED);
                 item.setOrderId(order.getId());
@@ -255,9 +268,10 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
     private void reportUnavailable(Long householdId, List<Need> remaining) {
         for (Need need : remaining) {
             journal.notifyOnce(householdId, NotificationType.STOCK,
-                    "\"" + need.product().getName() + "\" cannot be ordered",
-                    need.reason() + " No allowed merchant has a suitable offer. Check the brands in the rule or buy the product yourself.",
-                    "unavailable-" + need.product().getId() + "-" + LocalDate.now(clock));
+                "\"" + need.product().getName() + "\" cannot be ordered",
+                need.reason() +
+                    " No allowed merchant has a suitable offer. Check the brands in the rule or buy the product yourself.",
+                "unavailable-" + need.product().getId() + "-" + LocalDate.now(clock));
         }
     }
 
@@ -283,25 +297,29 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
             order.addLine(line);
         }
         order.setTriggerNote(TextUtils.limit(quote.picks().stream()
-                .map(pick -> pick.need().product().getName()).collect(Collectors.joining(", ")), 400));
+            .map(pick -> pick.need().product().getName()).collect(Collectors.joining(", ")), 400));
         decider.decide(order, policy);
         orders.save(order);
 
-        String summary = order.getTriggerNote() + " from " + quote.merchant().getName() + ", " + TextUtils.money(order.getTotal());
+        String summary =
+            order.getTriggerNote() + " from " + quote.merchant().getName() + ", " + TextUtils.money(order.getTotal());
         journal.audit(householdId, actor, "Order created", summary + ". " + order.getDecisionNote(), order.getId());
         if (order.getStatus() == OrderStatus.SCHEDULED && policy.getReviewWindowMinutes() > 0) {
-            journal.notify(householdId, NotificationType.SCHEDULED, "Order #" + order.getId() + " will proceed on its own",
-                    summary + ". You can change or stop it within " + policy.getReviewWindowMinutes() + " min.",
-                    order.getId());
+            journal.notify(householdId, NotificationType.SCHEDULED,
+                "Order #" + order.getId() + " will proceed on its own",
+                summary + ". You can change or stop it within " + policy.getReviewWindowMinutes() + " min.",
+                order.getId());
         } else if (order.getStatus() == OrderStatus.AWAITING_APPROVAL && origin == OrderOrigin.AUTO) {
-            journal.notify(householdId, NotificationType.APPROVAL, "Order #" + order.getId() + " is waiting for approval",
-                    summary + ". " + order.getDecisionNote(), order.getId());
+            journal.notify(householdId, NotificationType.APPROVAL,
+                "Order #" + order.getId() + " is waiting for approval",
+                summary + ". " + order.getDecisionNote(), order.getId());
         }
         return order;
     }
 
     private Policy policy(Long householdId) {
-        return policies.findByHouseholdId(householdId).orElseThrow(() -> new PolicyNotFoundException(ExceptionMessages.Policy.policyNotFound()));
+        return policies.findByHouseholdId(householdId)
+            .orElseThrow(() -> new PolicyNotFoundException(ExceptionMessages.Policy.policyNotFound()));
     }
 
     private List<Merchant> allowedMerchants(Policy policy) {
@@ -311,6 +329,6 @@ public class ReplenishmentServiceImpl implements ReplenishmentService {
 
     private List<Offer> offersFor(List<Need> needs) {
         return needs.isEmpty() ? List.of()
-                : offers.findForProducts(needs.stream().map(need -> need.product().getId()).toList());
+            : offers.findForProducts(needs.stream().map(need -> need.product().getId()).toList());
     }
 }

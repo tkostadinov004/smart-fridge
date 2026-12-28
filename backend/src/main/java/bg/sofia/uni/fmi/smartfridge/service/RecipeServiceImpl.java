@@ -7,6 +7,7 @@ import bg.sofia.uni.fmi.smartfridge.dto.output.recipe.IngredientDetailsDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.recipe.PlanDetailsDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.recipe.RecipeDetailsDTO;
 import bg.sofia.uni.fmi.smartfridge.exception.InvalidRequestException;
+import bg.sofia.uni.fmi.smartfridge.exception.InvalidStateException;
 import bg.sofia.uni.fmi.smartfridge.exception.product.ProductNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.exception.recipe.MissingIngredientsException;
 import bg.sofia.uni.fmi.smartfridge.exception.recipe.PlanNotFoundException;
@@ -55,7 +56,8 @@ public class RecipeServiceImpl implements RecipeService {
     private final Clock clock;
 
     public RecipeServiceImpl(HouseholdGuard guard, RecipeRepository recipes, PlannedUseRepository plans,
-                             ProductRepository products, StockService stock, FridgeService fridge, ShoppingService shopping,
+                             ProductRepository products, StockService stock, FridgeService fridge,
+                             ShoppingService shopping,
                              Clock clock) {
         this.guard = guard;
         this.recipes = recipes;
@@ -73,9 +75,9 @@ public class RecipeServiceImpl implements RecipeService {
         Map<Long, BigDecimal> available = available(householdId);
         return recipes.findByHouseholdIdOrderByName(householdId).stream().map(recipe -> {
             List<IngredientDetailsDTO> ingredients = recipe.getIngredients().stream()
-                    .map(ingredient -> new IngredientDetailsDTO(ingredient.getProduct().getId(),
-                            ingredient.getProduct().getName(), ingredient.getProduct().getUnit(), ingredient.getQuantity(),
-                            available.getOrDefault(ingredient.getProduct().getId(), BigDecimal.ZERO))).toList();
+                .map(ingredient -> new IngredientDetailsDTO(ingredient.getProduct().getId(),
+                    ingredient.getProduct().getName(), ingredient.getProduct().getUnit(), ingredient.getQuantity(),
+                    available.getOrDefault(ingredient.getProduct().getId(), BigDecimal.ZERO))).toList();
             boolean ready = ingredients.stream().allMatch(item -> item.available().compareTo(item.quantity()) >= 0);
             return new RecipeDetailsDTO(recipe.getId(), recipe.getName(), recipe.getInstructions(), ingredients, ready);
         }).toList();
@@ -107,6 +109,11 @@ public class RecipeServiceImpl implements RecipeService {
     public void delete(AuthUser user, Long recipeId) {
         guard.lock(user.householdId());
         Recipe recipe = find(user, recipeId);
+
+        if (plans.existsByRecipeIdAndStatus(recipeId, PlanStatus.PLANNED)) {
+            throw new InvalidStateException(ExceptionMessages.Recipe.recipeInUse());
+        }
+
         recipes.delete(recipe);
     }
 
@@ -123,7 +130,7 @@ public class RecipeServiceImpl implements RecipeService {
         Map<Long, BigDecimal> available = available(user.householdId());
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
             BigDecimal missing = ingredient.getQuantity()
-                    .subtract(available.getOrDefault(ingredient.getProduct().getId(), BigDecimal.ZERO));
+                .subtract(available.getOrDefault(ingredient.getProduct().getId(), BigDecimal.ZERO));
             if (missing.signum() > 0) {
                 shopping.put(user, ingredient.getProduct(), missing, "for " + recipe.getName());
             }
@@ -134,7 +141,7 @@ public class RecipeServiceImpl implements RecipeService {
     @Override
     public List<PlanDetailsDTO> plans(Long householdId) {
         return plans.findByHouseholdIdAndStatusOrderByPlannedFor(householdId, PlanStatus.PLANNED).stream()
-                .map(PlanDetailsDTO::from).toList();
+            .map(PlanDetailsDTO::from).toList();
     }
 
     @Override
@@ -148,6 +155,10 @@ public class RecipeServiceImpl implements RecipeService {
         plan.setPlannedFor(request.plannedFor());
         plan.setStatus(PlanStatus.PLANNED);
         plan.setCreatedBy(user.name());
+
+        if (request.recipeId() != null && request.productId() != null) {
+            throw new InvalidRequestException(ExceptionMessages.Recipe.ambiguousPlanTarget());
+        }
         if (request.recipeId() != null) {
             plan.setRecipe(find(user, request.recipeId()));
         } else if (request.productId() != null && request.quantity() != null) {
@@ -186,34 +197,36 @@ public class RecipeServiceImpl implements RecipeService {
     private void cook(AuthUser user, Recipe recipe) {
         Map<Long, BigDecimal> available = available(user.householdId());
         String missing = recipe.getIngredients().stream()
-                .filter(item -> available.getOrDefault(item.getProduct().getId(), BigDecimal.ZERO).compareTo(item.getQuantity()) < 0)
-                .map(item -> item.getProduct().getName()).collect(Collectors.joining(", "));
+            .filter(item ->
+                available.getOrDefault(item.getProduct().getId(), BigDecimal.ZERO).compareTo(item.getQuantity()) < 0)
+            .map(item -> item.getProduct().getName()).collect(Collectors.joining(", "));
         if (!missing.isEmpty()) {
-            throw new MissingIngredientsException(ExceptionMessages.Recipe.missingIngredients(recipe.getName(), missing));
+            throw new MissingIngredientsException(
+                ExceptionMessages.Recipe.missingIngredients(recipe.getName(), missing));
         }
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
             fridge.take(user, ingredient.getProduct().getId(), ingredient.getQuantity(), EventType.CONSUMED,
-                    "Recipe: " + recipe.getName());
+                "Recipe: " + recipe.getName());
         }
     }
 
     private Map<Long, BigDecimal> available(Long householdId) {
         return stock.levels(householdId).stream()
-                .collect(Collectors.toMap(level -> level.product().getId(), StockLevel::quantity));
+            .collect(Collectors.toMap(level -> level.product().getId(), StockLevel::quantity));
     }
 
     private Product product(AuthUser user, Long productId) {
         return products.findVisibleById(user.householdId(), productId)
-                .orElseThrow(() -> new ProductNotFoundException(ExceptionMessages.Product.productNotFound()));
+            .orElseThrow(() -> new ProductNotFoundException(ExceptionMessages.Product.productNotFound()));
     }
 
     private Recipe find(AuthUser user, Long recipeId) {
         return recipes.findByIdAndHouseholdId(recipeId, user.householdId())
-                .orElseThrow(() -> new RecipeNotFoundException(ExceptionMessages.Recipe.recipeNotFound()));
+            .orElseThrow(() -> new RecipeNotFoundException(ExceptionMessages.Recipe.recipeNotFound()));
     }
 
     private PlannedUse findPlan(AuthUser user, Long planId) {
         return plans.findByIdAndHouseholdId(planId, user.householdId())
-                .orElseThrow(() -> new PlanNotFoundException(ExceptionMessages.Recipe.planNotFound()));
+            .orElseThrow(() -> new PlanNotFoundException(ExceptionMessages.Recipe.planNotFound()));
     }
 }

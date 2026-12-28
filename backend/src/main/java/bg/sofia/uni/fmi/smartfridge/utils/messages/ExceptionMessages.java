@@ -9,6 +9,7 @@ public final class ExceptionMessages {
     private static final String INVALID_DATA = "Check the entered data.";
     private static final String UNREADABLE_REQUEST = "The request has a missing or invalid field.";
     private static final String CONCURRENT_MODIFICATION = "The record was changed in the meantime. Please try again.";
+    private static final String INTERNAL_ERROR = "Something went wrong. Please try again.";
 
     private ExceptionMessages() {
     }
@@ -53,10 +54,15 @@ public final class ExceptionMessages {
         public static String ownerOnly() {
             return OWNER_ONLY;
         }
+
+        public static String internalError() {
+            return INTERNAL_ERROR;
+        }
     }
 
     public static final class User {
-        private static final String USER_ALREADY_EXISTS = "An account with this email already exists. Please log in with it.";
+        private static final String USER_ALREADY_EXISTS =
+            "An account with this email already exists. Please log in with it.";
 
         private User() {
         }
@@ -124,15 +130,18 @@ public final class ExceptionMessages {
     public static final class Order {
         private static final String ALREADY_CANCELLED = "Order #%d has already been cancelled.";
         private static final String NOT_PAID = "The order has not been paid yet and cannot be received.";
-        private static final String INVALID_DELIVERED_PACKS = "The delivered quantity of \"%s\" must be between 0 and %d.";
+        private static final String INVALID_DELIVERED_PACKS =
+            "The delivered quantity of \"%s\" must be between 0 and %d.";
         private static final String ALREADY_SENT = "The order has already been sent and cannot be cancelled.";
         private static final String REFUND_NOT_DELIVERED = "Refunds are only possible for delivered orders.";
         private static final String TOO_MANY_RETURNED = "For \"%s\" at most %d packs can be returned.";
         private static final String NOTHING_TO_REFUND = "Select at least one product to return.";
         private static final String ALREADY_PAID = "The order has already been paid and cannot be changed.";
-        private static final String EMPTY_ORDER = "The order must contain at least one product. If you do not want it, cancel it.";
+        private static final String EMPTY_ORDER =
+            "The order must contain at least one product. If you do not want it, cancel it.";
         private static final String BELOW_MINIMUM = "The minimum order at %s is %s.";
         private static final String OUT_OF_STOCK = "%s no longer has enough of \"%s\" (%s).";
+        private static final String INVALID_PACK_COUNT = "Pack count cannot be negative.";
 
         private Order() {
         }
@@ -183,6 +192,10 @@ public final class ExceptionMessages {
 
         public static String outOfStock(String merchant, String product, String brand) {
             return OUT_OF_STOCK.formatted(merchant, product, brand);
+        }
+
+        public static String invalidPackCount() {
+            return INVALID_PACK_COUNT;
         }
     }
 
@@ -250,6 +263,9 @@ public final class ExceptionMessages {
         private static final String DUPLICATE_INGREDIENT = "\"%s\" was added twice.";
         private static final String NO_PLAN_TARGET = "Choose a recipe or a product with a quantity.";
         private static final String MISSING_INGREDIENTS = "For \"%s\" the following are missing: %s.";
+        private static final String RECIPE_IN_USE =
+            "This recipe is used in a planned meal. Complete or cancel the plan first.";
+        private static final String AMBIGUOUS_PLAN_TARGET = "Choose either a recipe or a product, not both.";
 
         private Recipe() {
         }
@@ -273,12 +289,21 @@ public final class ExceptionMessages {
         public static String missingIngredients(String recipe, String missing) {
             return MISSING_INGREDIENTS.formatted(recipe, missing);
         }
+
+        public static String recipeInUse() {
+            return RECIPE_IN_USE;
+        }
+
+        public static String ambiguousPlanTarget() {
+            return AMBIGUOUS_PLAN_TARGET;
+        }
     }
 
     public static final class Shopping {
         private static final String ALREADY_ORDERED = "The product is already in order #%d. Remove it from there.";
         private static final String EMPTY_LIST = "Nothing to order: the list is empty.";
-        private static final String NO_MERCHANT = "No allowed merchant can fulfil the list. Add products or allow more merchants.";
+        private static final String NO_MERCHANT =
+            "No allowed merchant can fulfil the list. Add products or allow more merchants.";
         private static final String BUDGET_TOO_LOW = "With %s no order can be fulfilled. Increase the amount.";
 
         private Shopping() {

@@ -8,6 +8,7 @@ import bg.sofia.uni.fmi.smartfridge.model.merchant.Offer;
 import bg.sofia.uni.fmi.smartfridge.model.product.Product;
 import bg.sofia.uni.fmi.smartfridge.repository.OfferRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.ProductRepository;
+import bg.sofia.uni.fmi.smartfridge.service.common.HouseholdGuard;
 import bg.sofia.uni.fmi.smartfridge.service.contract.ProductService;
 import bg.sofia.uni.fmi.smartfridge.utils.messages.ExceptionMessages;
 
@@ -24,8 +25,10 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository products;
     private final OfferRepository offers;
+    private final HouseholdGuard guard;
 
-    public ProductServiceImpl(ProductRepository products, OfferRepository offers) {
+    public ProductServiceImpl(HouseholdGuard guard, ProductRepository products, OfferRepository offers) {
+        this.guard = guard;
         this.products = products;
         this.offers = offers;
     }
@@ -42,6 +45,7 @@ public class ProductServiceImpl implements ProductService {
     @Transactional
     @Override
     public ProductDetailsDTO create(AuthUser user, CreateProductDTO request) {
+        guard.lock(user.householdId());
         boolean exists = products.findVisible(user.householdId()).stream()
                 .anyMatch(product -> product.getName().equalsIgnoreCase(request.name().trim()));
         if (exists) {
