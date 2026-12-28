@@ -1,5 +1,6 @@
 package bg.sofia.uni.fmi.smartfridge.service.common;
 
+import bg.sofia.uni.fmi.smartfridge.exception.auth.AccountNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.exception.auth.WrongPasswordException;
 import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 import bg.sofia.uni.fmi.smartfridge.repository.AppUserRepository;
@@ -30,7 +31,9 @@ public class PasswordCheck {
      * @throws WrongPasswordException if the password is wrong
      */
     public void confirm(AuthUser user, String password) {
-        String hash = users.findById(user.id()).orElseThrow().getPasswordHash();
+        String hash = users.findById(user.id())
+            .orElseThrow(() -> new AccountNotFoundException(ExceptionMessages.Auth.accountNotFound()))
+            .getPasswordHash();
         if (!encoder.matches(password, hash)) {
             throw new WrongPasswordException(ExceptionMessages.Auth.wrongPassword());
         }

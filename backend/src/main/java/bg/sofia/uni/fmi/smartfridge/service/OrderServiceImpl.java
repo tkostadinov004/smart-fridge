@@ -95,6 +95,9 @@ public class OrderServiceImpl implements OrderService {
         }
         for (OrderLine line : new ArrayList<>(order.getLines())) {
             int count = packs.getOrDefault(line.getId(), line.getPacks());
+            if (count < 0) {
+                throw new InvalidRequestException(ExceptionMessages.Order.invalidPackCount());
+            }
             if (count == 0) {
                 order.getLines().remove(line);
                 executor.snooze(user.householdId(), line, 1);

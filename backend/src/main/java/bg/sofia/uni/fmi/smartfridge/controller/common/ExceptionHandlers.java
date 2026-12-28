@@ -82,4 +82,10 @@ public class ExceptionHandlers {
         LOGGER.warn("Database constraint violated", ex);
         return buildErrorResponse(HttpStatus.CONFLICT, ExceptionMessages.concurrentModification());
     }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorResponse> handleUnexpected(Exception ex) {
+        LOGGER.error("Unexpected error", ex);
+        return buildErrorResponse(HttpStatus.INTERNAL_SERVER_ERROR, ExceptionMessages.internalError());
+    }
 }

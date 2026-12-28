@@ -30,6 +30,10 @@ public final class ExceptionMessages {
         return CONCURRENT_MODIFICATION;
     }
 
+    public static String internalError() {
+        return INTERNAL_ERROR;
+    }
+
     public static final class Auth {
         private static final String WRONG_CREDENTIALS = "Incorrect email or password.";
         private static final String ACCOUNT_NOT_FOUND = "This account no longer exists.";
@@ -53,10 +57,6 @@ public final class ExceptionMessages {
 
         public static String ownerOnly() {
             return OWNER_ONLY;
-        }
-
-        public static String internalError() {
-            return INTERNAL_ERROR;
         }
     }
 
