@@ -43,7 +43,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
      * @param statuses    the statuses
      * @return a list of {@link PurchaseOrder}
      */
-    @Query("select o from PurchaseOrder o where o.householdId = :hid and o.placedAt >= :since and o.status in :statuses order by o.id")
+    @Query("select distinct o from PurchaseOrder o left join fetch o.lines l left join fetch l.product where o.householdId = :hid and o.placedAt >= :since and o.status in :statuses order by o.id")
     List<PurchaseOrder> findPlacedSince(@Param("hid") Long householdId, @Param("since") Instant since, @Param("statuses") Collection<OrderStatus> statuses);
 
     /**
