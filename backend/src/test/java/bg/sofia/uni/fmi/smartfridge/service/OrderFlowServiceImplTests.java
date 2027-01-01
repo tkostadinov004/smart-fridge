@@ -18,6 +18,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
@@ -27,11 +28,12 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.ORDER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -67,26 +69,26 @@ public class OrderFlowServiceImplTests {
 
     @Test
     void testCheckStock_PlacesOnlyCreatedOrdersThatAreDue() {
-        when(replenishment.evaluate(HOUSEHOLD_ID)).thenReturn(List.of(1L, 2L));
-        when(orders.findDueIds(OrderStatus.SCHEDULED, NOW)).thenReturn(List.of(2L, 3L));
+        when(replenishment.evaluate(HOUSEHOLD_ID)).thenReturn(List.of(uuid(1), uuid(2)));
+        when(orders.findDueIds(OrderStatus.SCHEDULED, NOW)).thenReturn(List.of(uuid(2), uuid(3)));
 
-        assertEquals(List.of(1L, 2L), service.checkStock(HOUSEHOLD_ID));
+        assertEquals(List.of(uuid(1), uuid(2)), service.checkStock(HOUSEHOLD_ID));
 
-        verify(executor, times(1)).place(HOUSEHOLD_ID, 2L, Constants.SYSTEM_ACTOR, true);
-        verify(executor, never()).place(HOUSEHOLD_ID, 1L, Constants.SYSTEM_ACTOR, true);
-        verify(executor, never()).place(HOUSEHOLD_ID, 3L, Constants.SYSTEM_ACTOR, true);
+        verify(executor, times(1)).place(HOUSEHOLD_ID, uuid(2), Constants.SYSTEM_ACTOR, true);
+        verify(executor, never()).place(HOUSEHOLD_ID, uuid(1), Constants.SYSTEM_ACTOR, true);
+        verify(executor, never()).place(HOUSEHOLD_ID, uuid(3), Constants.SYSTEM_ACTOR, true);
     }
 
     @Test
     void testCheckStock_RecordsFailedPlacement() {
         PaymentDeclinedException failure = new PaymentDeclinedException(ExceptionMessages.Payment.cardDeclined());
-        when(replenishment.evaluate(HOUSEHOLD_ID)).thenReturn(List.of(1L));
-        when(orders.findDueIds(OrderStatus.SCHEDULED, NOW)).thenReturn(List.of(1L));
-        doThrow(failure).when(executor).place(HOUSEHOLD_ID, 1L, Constants.SYSTEM_ACTOR, true);
+        when(replenishment.evaluate(HOUSEHOLD_ID)).thenReturn(List.of(uuid(1)));
+        when(orders.findDueIds(OrderStatus.SCHEDULED, NOW)).thenReturn(List.of(uuid(1)));
+        doThrow(failure).when(executor).place(HOUSEHOLD_ID, uuid(1), Constants.SYSTEM_ACTOR, true);
 
         service.checkStock(HOUSEHOLD_ID);
 
-        verify(executor, times(1)).recordFailure(HOUSEHOLD_ID, 1L, failure);
+        verify(executor, times(1)).recordFailure(HOUSEHOLD_ID, uuid(1), failure);
     }
 
     @Test
@@ -95,7 +97,7 @@ public class OrderFlowServiceImplTests {
                 .hasMessage(ExceptionMessages.Auth.ownerOnly())
                 .isExactlyInstanceOf(NotHouseholdOwnerException.class);
 
-        verify(executor, never()).place(anyLong(), anyLong(), anyString(), anyBoolean());
+        verify(executor, never()).place(any(UUID.class), any(UUID.class), anyString(), anyBoolean());
     }
 
     @Test

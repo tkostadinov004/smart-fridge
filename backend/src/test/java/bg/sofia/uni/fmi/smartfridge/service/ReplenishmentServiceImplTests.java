@@ -1,6 +1,6 @@
 package bg.sofia.uni.fmi.smartfridge.service;
 
-import bg.sofia.uni.fmi.smartfridge.exception.auth.NotHouseholdOwnerException;
+import bg.sofia.uni.fmi.smartfridge.exception.InvalidRequestException;
 import bg.sofia.uni.fmi.smartfridge.exception.policy.PolicyNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.exception.shopping.NothingToOrderException;
 import bg.sofia.uni.fmi.smartfridge.model.fridge.RefillMode;
@@ -46,6 +46,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.BUTTER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
@@ -64,6 +65,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.policy;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static bg.sofia.uni.fmi.smartfridge.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -72,6 +74,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -81,7 +84,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class ReplenishmentServiceImplTests {
-    private static final Long DRAFT_ID = 200L;
+    private static final UUID DRAFT_ID = uuid(200);
     private static final EnumSet<OrderStatus> DRAFT_STATUSES =
             EnumSet.of(OrderStatus.AWAITING_APPROVAL, OrderStatus.SCHEDULED);
     private static final EnumSet<ShoppingStatus> LISTED_STATUSES =
@@ -113,7 +116,7 @@ public class ReplenishmentServiceImplTests {
     private final Product milk = milk();
     private final Product butter = butter();
     private final Merchant shop = shop();
-    private final Offer milkOffer = offer(1L, shop, milk, "Meadow", "1", "2", 50);
+    private final Offer milkOffer = offer(uuid(1), shop, milk, "Meadow", "1", "2", 50);
     private final StockRule milkRule = stockRule(milk, "1", RefillMode.UP_TO, "3");
     private Policy policy;
 
@@ -142,7 +145,7 @@ public class ReplenishmentServiceImplTests {
         item.setQuantity(BigDecimal.ONE);
         item.setStatus(ShoppingStatus.ACCEPTED);
         item.setAddedBy("Member");
-        return withId(item, 5L);
+        return withId(item, uuid(5));
     }
 
     private void decideAs(OrderStatus status) {
@@ -155,7 +158,7 @@ public class ReplenishmentServiceImplTests {
         when(orders.save(any(PurchaseOrder.class))).thenAnswer(invocation -> withId(invocation.getArgument(0), ORDER_ID));
     }
 
-    private void stubEvaluate(List<PurchaseOrder> drafts, Set<Long> draftIds, List<ShoppingItem> listed,
+    private void stubEvaluate(List<PurchaseOrder> drafts, Set<UUID> draftIds, List<ShoppingItem> listed,
                               List<Offer> available) {
         when(policies.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(policy));
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(lowMilk()));
@@ -239,7 +242,7 @@ public class ReplenishmentServiceImplTests {
         verify(journal, times(1)).audit(eq(HOUSEHOLD_ID), eq(Constants.SYSTEM_ACTOR), eq("Order created"),
                 anyString(), eq(ORDER_ID));
         verify(journal, times(1)).notify(eq(HOUSEHOLD_ID), eq(NotificationType.SCHEDULED),
-                eq("Order #" + ORDER_ID + " will proceed on its own"), anyString(), eq(ORDER_ID));
+                eq("Order #" + TextUtils.orderCode(ORDER_ID) + " will proceed on its own"), anyString(), eq(ORDER_ID));
     }
 
     @Test
@@ -250,13 +253,13 @@ public class ReplenishmentServiceImplTests {
         service.evaluate(HOUSEHOLD_ID);
 
         verify(journal, times(1)).notify(eq(HOUSEHOLD_ID), eq(NotificationType.APPROVAL),
-                eq("Order #" + ORDER_ID + " is waiting for approval"), anyString(), eq(ORDER_ID));
+                eq("Order #" + TextUtils.orderCode(ORDER_ID) + " is waiting for approval"), anyString(), eq(ORDER_ID));
     }
 
     @Test
     void testEvaluate_AddsAcceptedShoppingItemsToTheOrder() {
         ShoppingItem item = listedButter();
-        Offer butterOffer = offer(2L, shop, butter, "Gold", "0.5", "4", 50);
+        Offer butterOffer = offer(uuid(2), shop, butter, "Gold", "0.5", "4", 50);
         stubEvaluate(List.of(), Set.of(), List.of(item), List.of(milkOffer, butterOffer));
         decideAs(OrderStatus.SCHEDULED);
 
@@ -343,11 +346,28 @@ public class ReplenishmentServiceImplTests {
     }
 
     @Test
-    void testOrderNow_ThrowsWhenNotOwner() {
-        assertThatThrownBy(() -> service.orderNow(MEMBER, null))
-                .hasMessage(ExceptionMessages.Auth.ownerOnly())
-                .isExactlyInstanceOf(NotHouseholdOwnerException.class);
-        verifyNoInteractions(guard, orders);
+    void testOrderNow_MemberOrdersSuggestionsAndOwnerIsNotified() {
+        ShoppingItem item = listedButter();
+        item.setStatus(ShoppingStatus.PROPOSED);
+        item.setSuggested(true);
+        Offer butterOffer = offer(uuid(2), shop, butter, "Gold", "1", "6", 50);
+        when(policies.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(policy));
+        when(shopping.findByStatuses(HOUSEHOLD_ID, EnumSet.of(ShoppingStatus.PROPOSED, ShoppingStatus.ACCEPTED)))
+                .thenReturn(List.of(item));
+        when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of());
+        when(merchants.findAll()).thenReturn(List.of(shop));
+        when(offers.findForProducts(List.of(BUTTER_ID))).thenReturn(List.of(butterOffer));
+        decideAs(OrderStatus.AWAITING_APPROVAL);
+
+        assertEquals(List.of(ORDER_ID), service.orderNow(MEMBER, null, null));
+
+        ArgumentCaptor<PurchaseOrder> captor = ArgumentCaptor.forClass(PurchaseOrder.class);
+        verify(orders, times(1)).save(captor.capture());
+        assertEquals(OrderOrigin.MANUAL, captor.getValue().getOrigin());
+        assertEquals(ShoppingStatus.ORDERED, item.getStatus());
+        assertTrue(item.isSuggested());
+        verify(journal, times(1)).notify(eq(HOUSEHOLD_ID), eq(NotificationType.APPROVAL), anyString(),
+                startsWith("Requested by " + MEMBER.name() + ". "), eq(ORDER_ID));
     }
 
     @Test
@@ -356,7 +376,7 @@ public class ReplenishmentServiceImplTests {
         when(shopping.findByStatuses(HOUSEHOLD_ID, LISTED_STATUSES)).thenReturn(List.of());
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(level(milk, milkRule, "2", "0")));
 
-        assertThatThrownBy(() -> service.orderNow(OWNER, null))
+        assertThatThrownBy(() -> service.orderNow(OWNER, null, null))
                 .hasMessage(ExceptionMessages.Shopping.emptyList())
                 .isExactlyInstanceOf(NothingToOrderException.class);
     }
@@ -369,7 +389,7 @@ public class ReplenishmentServiceImplTests {
         when(merchants.findAll()).thenReturn(List.of(shop));
         when(offers.findForProducts(List.of(MILK_ID))).thenReturn(List.of());
 
-        assertThatThrownBy(() -> service.orderNow(OWNER, null))
+        assertThatThrownBy(() -> service.orderNow(OWNER, null, null))
                 .hasMessage(ExceptionMessages.Shopping.noMerchant())
                 .isExactlyInstanceOf(NothingToOrderException.class);
     }
@@ -383,7 +403,7 @@ public class ReplenishmentServiceImplTests {
         when(merchants.findAll()).thenReturn(List.of(shop));
         when(offers.findForProducts(List.of(MILK_ID))).thenReturn(List.of(milkOffer));
 
-        assertThatThrownBy(() -> service.orderNow(OWNER, maxTotal))
+        assertThatThrownBy(() -> service.orderNow(OWNER, maxTotal, null))
                 .hasMessage(ExceptionMessages.Shopping.budgetTooLow(TextUtils.money(maxTotal)))
                 .isExactlyInstanceOf(NothingToOrderException.class);
         verify(journal, never()).notifyOnce(any(), any(), anyString(), anyString(), anyString());
@@ -392,7 +412,7 @@ public class ReplenishmentServiceImplTests {
     @Test
     void testOrderNow_CreatesManualOrderFromShoppingList() {
         ShoppingItem item = listedButter();
-        Offer butterOffer = offer(2L, shop, butter, "Gold", "1", "6", 50);
+        Offer butterOffer = offer(uuid(2), shop, butter, "Gold", "1", "6", 50);
         when(policies.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(policy));
         when(shopping.findByStatuses(HOUSEHOLD_ID, LISTED_STATUSES)).thenReturn(List.of(item));
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of());
@@ -400,7 +420,7 @@ public class ReplenishmentServiceImplTests {
         when(offers.findForProducts(List.of(BUTTER_ID))).thenReturn(List.of(butterOffer));
         decideAs(OrderStatus.AWAITING_APPROVAL);
 
-        assertEquals(List.of(ORDER_ID), service.orderNow(OWNER, null));
+        assertEquals(List.of(ORDER_ID), service.orderNow(OWNER, null, null));
 
         ArgumentCaptor<PurchaseOrder> captor = ArgumentCaptor.forClass(PurchaseOrder.class);
         verify(orders, times(1)).save(captor.capture());
@@ -415,24 +435,61 @@ public class ReplenishmentServiceImplTests {
     }
 
     @Test
+    void testOrderNow_OrdersOnlyFromTheChosenMerchant() {
+        Merchant other = withId(shop(), uuid(2));
+        policy.getAllowedMerchantIds().add(uuid(2));
+        ShoppingItem item = listedButter();
+        Offer butterOffer = offer(uuid(2), shop, butter, "Gold", "1", "6", 50);
+        Offer dearMilk = offer(uuid(3), other, milk, "Meadow", "1", "9", 50);
+        when(policies.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(policy));
+        when(shopping.findByStatuses(HOUSEHOLD_ID, LISTED_STATUSES)).thenReturn(List.of(item));
+        when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(lowMilk()));
+        when(merchants.findAll()).thenReturn(List.of(shop, other));
+        when(offers.findForProducts(any())).thenReturn(List.of(milkOffer, butterOffer, dearMilk));
+        decideAs(OrderStatus.AWAITING_APPROVAL);
+
+        assertEquals(List.of(ORDER_ID), service.orderNow(OWNER, null, uuid(2)));
+
+        ArgumentCaptor<PurchaseOrder> captor = ArgumentCaptor.forClass(PurchaseOrder.class);
+        verify(orders, times(1)).save(captor.capture());
+        assertEquals(other, captor.getValue().getMerchant());
+        assertEquals("Decided. Shop chosen by " + OWNER.name() + ".", captor.getValue().getDecisionNote());
+        assertEquals(ShoppingStatus.ACCEPTED, item.getStatus());
+        verify(journal, never()).notifyOnce(any(), any(), anyString(), anyString(), anyString());
+    }
+
+    @Test
+    void testOrderNow_ThrowsWhenChosenMerchantIsNotAllowed() {
+        when(policies.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(policy));
+        when(shopping.findByStatuses(HOUSEHOLD_ID, LISTED_STATUSES)).thenReturn(List.of(listedButter()));
+        when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of());
+        when(merchants.findAll()).thenReturn(List.of(shop, withId(shop(), uuid(2))));
+
+        assertThatThrownBy(() -> service.orderNow(OWNER, null, uuid(2)))
+                .hasMessage(ExceptionMessages.Shopping.merchantNotAllowed())
+                .isExactlyInstanceOf(InvalidRequestException.class);
+        verify(orders, never()).save(any());
+    }
+
+    @Test
     void testCompare_ReturnsEmptyWhenNothingIsNeeded() {
         when(shopping.findByStatuses(HOUSEHOLD_ID, LISTED_STATUSES)).thenReturn(List.of());
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of());
 
-        assertTrue(service.compare(HOUSEHOLD_ID).isEmpty());
+        assertTrue(service.compare(OWNER).isEmpty());
         verifyNoInteractions(policies, offers);
     }
 
     @Test
     void testCompare_ReturnsQuotesOfAllowedMerchants() {
-        Merchant other = withId(shop(), 2L);
+        Merchant other = withId(shop(), uuid(2));
         when(shopping.findByStatuses(HOUSEHOLD_ID, LISTED_STATUSES)).thenReturn(List.of());
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(lowMilk()));
         when(policies.findByHouseholdId(HOUSEHOLD_ID)).thenReturn(Optional.of(policy));
         when(merchants.findAll()).thenReturn(List.of(shop, other));
         when(offers.findForProducts(List.of(MILK_ID))).thenReturn(List.of(milkOffer));
 
-        List<Quote> quotes = service.compare(HOUSEHOLD_ID);
+        List<Quote> quotes = service.compare(OWNER);
 
         assertThat(quotes).singleElement().satisfies(quote -> {
             assertEquals(shop, quote.merchant());

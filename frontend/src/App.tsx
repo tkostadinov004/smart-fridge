@@ -140,29 +140,39 @@ function Bell() {
   const [open, setOpen] = useState(false);
   const notifications = useNotifications().data ?? [];
   const unread = notifications.filter((item) => !item.read).length;
-  const markRead = useAction(() => api.post("/notifications/read"), { quiet: true });
+  const markAllRead = useAction(() => api.post("/notifications/read"));
+  const markRead = useAction((id: string) => api.post(`/notifications/${id}/read`));
+  const remove = useAction((id: string) => api.delete(`/notifications/${id}`));
   const { pathname } = useLocation();
   useEffect(() => setOpen(false), [pathname]);
 
-  function toggle() {
-    if (open && unread > 0) markRead.mutate();
-    setOpen(!open);
-  }
-
   return (
-    <div className="bell" onKeyDown={(event) => event.key === "Escape" && open && toggle()}>
-      <button type="button" aria-expanded={open} onClick={toggle} className="bell-button">
+    <div className="bell" onKeyDown={(event) => event.key === "Escape" && setOpen(false)}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="bell-button">
         Notifications{unread > 0 && <span className="badge" aria-label={`${unread} unread`}>{unread}</span>}
       </button>
       {open && (
         <div className="bell-panel">
           {notifications.length === 0 && <p>No notifications. Orders, payments and expiry dates will show up here.</p>}
+          {unread > 0 && (
+            <button type="button" className="link-button" disabled={markAllRead.isPending} onClick={() => markAllRead.mutate()}>
+              Mark all as read
+            </button>
+          )}
           <ul>
             {notifications.map((item) => (
               <li key={item.id} className={item.read ? "" : "unread"}>
                 {item.orderId ? <Link to={`/orders/${item.orderId}`}>{item.title}</Link> : <strong>{item.title}</strong>}
                 <p>{item.body}</p>
                 <time dateTime={item.createdAt}>{dateTime(item.createdAt)}</time>
+                <div className="actions">
+                  {!item.read && (
+                    <button type="button" className="link-button" disabled={markRead.isPending}
+                      aria-label={`Mark as read: ${item.title}`} onClick={() => markRead.mutate(item.id)}>Mark as read</button>
+                  )}
+                  <button type="button" className="link-button" disabled={remove.isPending}
+                    aria-label={`Remove: ${item.title}`} onClick={() => remove.mutate(item.id)}>Remove</button>
+                </div>
               </li>
             ))}
           </ul>

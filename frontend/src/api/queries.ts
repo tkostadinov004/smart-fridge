@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { orderCode } from "../ui/format";
 import { useToast } from "../ui/Toast";
 import { api } from "./client";
 import type {
@@ -12,7 +13,7 @@ export const useMe = (enabled: boolean) => useQuery({ queryKey: ["me"], queryFn:
 export const useStock = () => useQuery({ queryKey: ["fridge"], queryFn: () => api.get<Stock[]>("/fridge"), ...LIVE });
 export const useProducts = () => useQuery({ queryKey: ["products"], queryFn: () => api.get<Product[]>("/products") });
 export const useOrders = () => useQuery({ queryKey: ["orders"], queryFn: () => api.get<OrderSummary[]>("/orders"), ...LIVE });
-export const useOrder = (id: number) =>
+export const useOrder = (id: string) =>
   useQuery({ queryKey: ["orders", id], queryFn: () => api.get<Order>(`/orders/${id}`), ...LIVE });
 export const useShopping = () => useQuery({ queryKey: ["shopping"], queryFn: () => api.get<ShoppingList>("/shopping") });
 export const useRecipes = () => useQuery({ queryKey: ["recipes"], queryFn: () => api.get<Recipe[]>("/recipes") });
@@ -38,7 +39,7 @@ export function useAction<TInput = void, TResult = unknown>(
       const message = typeof options.success === "function" ? options.success(result, input) : options.success;
       if (orderIds.length > 0) {
         toast.show({
-          message: `${message ? `${message} ` : ""}Created order #${orderIds.join(", #")}.`,
+          message: `${message ? `${message} ` : ""}Created order #${orderIds.map(orderCode).join(", #")}.`,
           link: { to: `/orders/${orderIds[0]}`, label: "View order" },
         });
       } else if (message) {

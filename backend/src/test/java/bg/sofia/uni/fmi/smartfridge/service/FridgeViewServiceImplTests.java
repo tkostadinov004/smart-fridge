@@ -24,6 +24,7 @@ import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 import java.util.stream.IntStream;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
@@ -34,6 +35,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
 import static bg.sofia.uni.fmi.smartfridge.TestData.fridgeItem;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static bg.sofia.uni.fmi.smartfridge.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -60,7 +62,7 @@ public class FridgeViewServiceImplTests {
         service = new FridgeViewServiceImpl(stock, events, CLOCK);
     }
 
-    private FridgeEvent event(Long id, EventType type) {
+    private FridgeEvent event(UUID id, EventType type) {
         FridgeEvent event = new FridgeEvent();
         event.setHouseholdId(HOUSEHOLD_ID);
         event.setProduct(milk);
@@ -81,8 +83,8 @@ public class FridgeViewServiceImplTests {
     @Test
     void testStock_MapsLevelWithRuleAndBatches() {
         StockRule rule = stockRule(milk, "1", RefillMode.UP_TO, "3");
-        FridgeItem first = fridgeItem(1L, milk, "0.5", TODAY.plusDays(2));
-        FridgeItem second = fridgeItem(2L, milk, "0.25", TODAY.plusDays(5));
+        FridgeItem first = fridgeItem(uuid(1), milk, "0.5", TODAY.plusDays(2));
+        FridgeItem second = fridgeItem(uuid(2), milk, "0.25", TODAY.plusDays(5));
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(new StockLevel(milk, rule, List.of(first, second),
                 new BigDecimal("0.75"), BigDecimal.ZERO, new BigDecimal("0.25"))));
 
@@ -99,7 +101,7 @@ public class FridgeViewServiceImplTests {
             assertEquals(TODAY.plusDays(2), details.nearestExpiry());
             assertEquals(3, details.daysLeft());
             assertEquals(RefillMode.UP_TO, details.rule().refillMode());
-            assertThat(details.batches()).extracting(BatchDTO::id).containsExactly(1L, 2L);
+            assertThat(details.batches()).extracting(BatchDTO::id).containsExactly(uuid(1), uuid(2));
         });
     }
 
@@ -119,7 +121,7 @@ public class FridgeViewServiceImplTests {
     @Test
     void testEvents_ReturnsEventsOfTheLastThirtyDays() {
         when(events.findSince(HOUSEHOLD_ID, HISTORY_START))
-                .thenReturn(List.of(event(2L, EventType.CONSUMED), event(1L, EventType.ADDED)));
+                .thenReturn(List.of(event(uuid(2), EventType.CONSUMED), event(uuid(1), EventType.ADDED)));
 
         List<FridgeEventDTO> result = service.events(HOUSEHOLD_ID);
 
@@ -131,7 +133,7 @@ public class FridgeViewServiceImplTests {
     @Test
     void testEvents_KeepsAtMostTwoHundredEvents() {
         List<FridgeEvent> many = IntStream.rangeClosed(1, 250)
-                .mapToObj(id -> event((long) id, EventType.ADDED)).toList();
+                .mapToObj(id -> event(uuid(id), EventType.ADDED)).toList();
         when(events.findSince(HOUSEHOLD_ID, HISTORY_START)).thenReturn(many);
 
         assertEquals(200, service.events(HOUSEHOLD_ID).size());

@@ -28,6 +28,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -79,16 +80,16 @@ public class OrderDecisionServiceImpl implements OrderDecisionService {
     }
 
     @Override
-    public BigDecimal spentToday(Long householdId) {
+    public BigDecimal spentToday(UUID householdId) {
         return spentSince(householdId, LocalDate.now(clock).atStartOfDay(clock.getZone()).toInstant());
     }
 
     @Override
-    public BigDecimal spentThisMonth(Long householdId) {
+    public BigDecimal spentThisMonth(UUID householdId) {
         return spentSince(householdId, LocalDate.now(clock).withDayOfMonth(1).atStartOfDay(clock.getZone()).toInstant());
     }
 
-    private BigDecimal spentSince(Long householdId, Instant since) {
+    private BigDecimal spentSince(UUID householdId, Instant since) {
         return orders.findPlacedSince(householdId, since, PLACED).stream().map(OrderDecisionService::netCost)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
@@ -114,8 +115,8 @@ public class OrderDecisionServiceImpl implements OrderDecisionService {
     }
 
     private OrderFacts facts(PurchaseOrder order) {
-        Long householdId = order.getHouseholdId();
-        Map<Long, StockRule> ruleByProduct = rules.findByHousehold(householdId).stream()
+        UUID householdId = order.getHouseholdId();
+        Map<UUID, StockRule> ruleByProduct = rules.findByHousehold(householdId).stream()
                 .collect(Collectors.toMap(rule -> rule.getProduct().getId(), Function.identity()));
         List<PurchaseOrder> placed = orders.findPlacedSince(householdId,
                 clock.instant().minus(Duration.ofDays(90)), PLACED).stream()
@@ -125,7 +126,7 @@ public class OrderDecisionServiceImpl implements OrderDecisionService {
         Instant dayAgo = clock.instant().minus(Duration.ofDays(1));
 
         List<OrderFacts.Line> lines = order.getLines().stream().map(line -> {
-            Long productId = line.getProduct().getId();
+            UUID productId = line.getProduct().getId();
             StockRule rule = ruleByProduct.get(productId);
             BigDecimal lastPrice = placed.stream().flatMap(other -> other.getLines().stream())
                     .filter(other -> other.getProduct().getId().equals(productId))

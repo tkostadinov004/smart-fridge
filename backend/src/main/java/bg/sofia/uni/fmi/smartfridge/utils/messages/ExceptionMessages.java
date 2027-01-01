@@ -1,5 +1,9 @@
 package bg.sofia.uni.fmi.smartfridge.utils.messages;
 
+import java.util.UUID;
+
+import bg.sofia.uni.fmi.smartfridge.utils.TextUtils;
+
 /**
  * Messages of the exceptions thrown by the services. They are shown to the user as they are.
  */
@@ -30,12 +34,17 @@ public final class ExceptionMessages {
     }
 
     public static final class Auth {
+        private static final String SESSION_EXPIRED = "Your session has expired. Please log in again.";
         private static final String WRONG_CREDENTIALS = "Incorrect email or password.";
         private static final String ACCOUNT_NOT_FOUND = "This account no longer exists.";
         private static final String WRONG_PASSWORD = "Incorrect password. The change was not saved.";
         private static final String OWNER_ONLY = "Only the household owner can do this.";
 
         private Auth() {
+        }
+
+        public static String sessionExpired() {
+            return SESSION_EXPIRED;
         }
 
         public static String wrongCredentials() {
@@ -86,6 +95,15 @@ public final class ExceptionMessages {
         }
     }
 
+    public static final class Notification {
+        private Notification() {
+        }
+
+        public static String notificationNotFound() {
+            return NOT_FOUND.formatted("Notification");
+        }
+    }
+
     public static final class Product {
         private static final String PRODUCT_ALREADY_EXISTS = "\"%s\" is already in the catalog.";
 
@@ -122,7 +140,7 @@ public final class ExceptionMessages {
     }
 
     public static final class Order {
-        private static final String ALREADY_CANCELLED = "Order #%d has already been cancelled.";
+        private static final String ALREADY_CANCELLED = "Order #%s has already been cancelled.";
         private static final String NOT_PAID = "The order has not been paid yet and cannot be received.";
         private static final String INVALID_DELIVERED_PACKS = "The delivered quantity of \"%s\" must be between 0 and %d.";
         private static final String ALREADY_SENT = "The order has already been sent and cannot be cancelled.";
@@ -141,8 +159,8 @@ public final class ExceptionMessages {
             return NOT_FOUND.formatted("Order");
         }
 
-        public static String alreadyCancelled(Long orderId) {
-            return ALREADY_CANCELLED.formatted(orderId);
+        public static String alreadyCancelled(UUID orderId) {
+            return ALREADY_CANCELLED.formatted(TextUtils.orderCode(orderId));
         }
 
         public static String notPaid() {
@@ -276,10 +294,13 @@ public final class ExceptionMessages {
     }
 
     public static final class Shopping {
-        private static final String ALREADY_ORDERED = "The product is already in order #%d. Remove it from there.";
+        private static final String ALREADY_ORDERED = "The product is already in order #%s. Remove it from there.";
         private static final String EMPTY_LIST = "Nothing to order: the list is empty.";
         private static final String NO_MERCHANT = "No allowed merchant can fulfil the list. Add products or allow more merchants.";
         private static final String BUDGET_TOO_LOW = "With %s no order can be fulfilled. Increase the amount.";
+
+        private static final String MERCHANT_NOT_ALLOWED = "This shop is not among the allowed merchants.";
+        private static final String MERCHANT_CANNOT_FULFIL = "%s cannot take this order. Its minimum is %s and it may not have the products.";
 
         private Shopping() {
         }
@@ -288,8 +309,8 @@ public final class ExceptionMessages {
             return NOT_FOUND.formatted("Shopping list item");
         }
 
-        public static String alreadyOrdered(Long orderId) {
-            return ALREADY_ORDERED.formatted(orderId);
+        public static String alreadyOrdered(UUID orderId) {
+            return ALREADY_ORDERED.formatted(TextUtils.orderCode(orderId));
         }
 
         public static String emptyList() {
@@ -298,6 +319,14 @@ public final class ExceptionMessages {
 
         public static String noMerchant() {
             return NO_MERCHANT;
+        }
+
+        public static String merchantNotAllowed() {
+            return MERCHANT_NOT_ALLOWED;
+        }
+
+        public static String merchantCannotFulfil(String merchant, String minOrder) {
+            return MERCHANT_CANNOT_FULFIL.formatted(merchant, minOrder);
         }
 
         public static String budgetTooLow(String maxTotal) {

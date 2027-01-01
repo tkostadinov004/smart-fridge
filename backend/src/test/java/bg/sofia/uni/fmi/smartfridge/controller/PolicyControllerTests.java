@@ -223,7 +223,7 @@ public class PolicyControllerTests extends BaseControllerTests {
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(new VacationDTO(null))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID));
+                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID.toString()));
 
         verify(policyService).setVacation(OWNER, null);
     }
@@ -245,11 +245,11 @@ public class PolicyControllerTests extends BaseControllerTests {
     public void testSaveRule_ReturnsNewOrderIds() throws Exception {
         when(orderFlowService.checkStock(HOUSEHOLD_ID)).thenReturn(List.of(ORDER_ID));
 
-        mockMvc.perform(asOwner(put("/api/rules/%d".formatted(MILK_ID)))
+        mockMvc.perform(asOwner(put("/api/rules/%s".formatted(MILK_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(SAVE_RULE_DTO)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID));
+                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID.toString()));
 
         verify(policyService).saveRule(OWNER, MILK_ID, SAVE_RULE_DTO);
     }
@@ -258,7 +258,7 @@ public class PolicyControllerTests extends BaseControllerTests {
     public void testSaveRule_ReturnsBadRequestOnInvalidData() throws Exception {
         SaveStockRuleDTO invalid = new SaveStockRuleDTO(null, RefillMode.UP_TO, null, BigDecimal.ZERO, Set.of());
 
-        mockMvc.perform(asOwner(put("/api/rules/%d".formatted(MILK_ID)))
+        mockMvc.perform(asOwner(put("/api/rules/%s".formatted(MILK_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest())
@@ -272,7 +272,7 @@ public class PolicyControllerTests extends BaseControllerTests {
         doThrow(new InvalidRequestException(ExceptionMessages.Policy.targetNotAboveMinimum()))
                 .when(policyService).saveRule(any(), any(), any());
 
-        mockMvc.perform(asOwner(put("/api/rules/%d".formatted(MILK_ID)))
+        mockMvc.perform(asOwner(put("/api/rules/%s".formatted(MILK_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(SAVE_RULE_DTO)))
                 .andExpect(status().isBadRequest())
@@ -284,7 +284,7 @@ public class PolicyControllerTests extends BaseControllerTests {
         doThrow(new ProductNotFoundException(ExceptionMessages.Product.productNotFound()))
                 .when(policyService).saveRule(any(), any(), any());
 
-        mockMvc.perform(asOwner(put("/api/rules/%d".formatted(MILK_ID)))
+        mockMvc.perform(asOwner(put("/api/rules/%s".formatted(MILK_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(SAVE_RULE_DTO)))
                 .andExpect(status().isNotFound())

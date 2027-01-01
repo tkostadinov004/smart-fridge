@@ -4,5 +4,7 @@ import bg.sofia.uni.fmi.smartfridge.model.merchant.Merchant;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface MerchantRepository extends JpaRepository<Merchant, Long> {
+import java.util.UUID;
+
+public interface MerchantRepository extends JpaRepository<Merchant, UUID> {
 }

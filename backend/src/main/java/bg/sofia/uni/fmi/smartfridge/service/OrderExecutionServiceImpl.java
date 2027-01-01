@@ -14,7 +14,7 @@ import bg.sofia.uni.fmi.smartfridge.model.order.OrderStatus;
 import bg.sofia.uni.fmi.smartfridge.model.order.PurchaseOrder;
 import bg.sofia.uni.fmi.smartfridge.model.payment.PaymentType;
 import bg.sofia.uni.fmi.smartfridge.model.policy.Policy;
-import bg.sofia.uni.fmi.smartfridge.model.shopping.ShoppingStatus;
+import bg.sofia.uni.fmi.smartfridge.model.shopping.ShoppingItem;
 import bg.sofia.uni.fmi.smartfridge.repository.OfferRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.PolicyRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.PurchaseOrderRepository;
@@ -39,8 +39,10 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -79,7 +81,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
     }
 
     @Override
-    public void place(Long householdId, Long orderId, String actor, boolean automatic) {
+    public void place(UUID householdId, UUID orderId, String actor, boolean automatic) {
         guard.lock(householdId);
         PurchaseOrder order = find(householdId, orderId);
         if (PLACED.contains(order.getStatus())) {
@@ -97,7 +99,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
             decider.decide(order, policy);
             if (order.getStatus() != OrderStatus.SCHEDULED) {
                 journal.audit(householdId, Constants.SYSTEM_ACTOR, "Automatic payment stopped", order.getDecisionNote(), orderId);
-                journal.notify(householdId, NotificationType.APPROVAL, "Order #" + orderId + " is waiting for approval",
+                journal.notify(householdId, NotificationType.APPROVAL, "Order #" + TextUtils.orderCode(orderId) + " is waiting for approval",
                         "The rules no longer allow it to proceed on its own. " + order.getDecisionNote(), orderId);
                 return;
             }
@@ -120,7 +122,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
                 ? " will be paid in cash on delivery." : " are held until delivery.";
         journal.audit(householdId, actor, automatic ? "Automatic payment" : "Approved payment",
                 TextUtils.money(order.getTotal()) + " for " + order.getMerchant().getName() + ". " + order.getDecisionNote(), orderId);
-        journal.notify(householdId, NotificationType.PAYMENT, "Order #" + orderId + " has been sent to "
+        journal.notify(householdId, NotificationType.PAYMENT, "Order #" + TextUtils.orderCode(orderId) + " has been sent to "
                 + order.getMerchant().getName(), TextUtils.money(order.getTotal()) + how, orderId);
         warnAboutBudget(order, policy);
 
@@ -130,7 +132,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
     }
 
     @Override
-    public void deliver(AuthUser user, Long orderId, Map<Long, Integer> deliveredPacks) {
+    public void deliver(AuthUser user, UUID orderId, Map<UUID, Integer> deliveredPacks) {
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
         if (order.getStatus() == OrderStatus.DELIVERED) {
@@ -142,7 +144,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
         receive(order, deliveredPacks, user.name());
     }
 
-    private void receive(PurchaseOrder order, Map<Long, Integer> deliveredPacks, String actor) {
+    private void receive(PurchaseOrder order, Map<UUID, Integer> deliveredPacks, String actor) {
         BigDecimal charged = BigDecimal.ZERO;
         boolean partial = false;
         for (OrderLine line : order.getLines()) {
@@ -157,7 +159,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
                 charged = charged.add(line.getPackPrice().multiply(BigDecimal.valueOf(delivered)));
                 fridge.store(order.getHouseholdId(), line.getProduct(),
                         line.getPackSize().multiply(BigDecimal.valueOf(delivered)), line.getBrand(), null,
-                        EventType.DELIVERED, actor, "Order #" + order.getId());
+                        EventType.DELIVERED, actor, "Order #" + TextUtils.orderCode(order.getId()));
             }
         }
         if (charged.signum() > 0) {
@@ -167,19 +169,20 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
         order.setChargedTotal(charged);
         order.setStatus(OrderStatus.DELIVERED);
         order.setDeliveredAt(clock.instant());
-        order.setReceiptNumber("SF-%d-%06d".formatted(LocalDate.now(clock).getYear(), order.getId()));
+        order.setReceiptNumber("SF-%d-%s".formatted(LocalDate.now(clock).getYear(),
+                order.getId().toString().substring(24).toUpperCase(Locale.ROOT)));
         shopping.deleteAll(shopping.findByOrderId(order.getId()));
 
         String detail = "Charged " + TextUtils.money(charged) + (partial
                 ? " for what was actually delivered instead of " + TextUtils.money(order.getTotal()) : "")
                 + ". Receipt " + order.getReceiptNumber() + ".";
         journal.audit(order.getHouseholdId(), actor, "Delivery received", detail, order.getId());
-        journal.notify(order.getHouseholdId(), NotificationType.DELIVERY, "Order #" + order.getId() + " has been delivered",
+        journal.notify(order.getHouseholdId(), NotificationType.DELIVERY, "Order #" + TextUtils.orderCode(order.getId()) + " has been delivered",
                 detail, order.getId());
     }
 
     @Override
-    public void cancel(AuthUser user, Long orderId, int snoozeDays) {
+    public void cancel(AuthUser user, UUID orderId, int snoozeDays) {
         user.requireOwner();
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
@@ -199,7 +202,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
     }
 
     @Override
-    public void recordFailure(Long householdId, Long orderId, OrderExecutionException failure) {
+    public void recordFailure(UUID householdId, UUID orderId, OrderExecutionException failure) {
         guard.lock(householdId);
         PurchaseOrder order = find(householdId, orderId);
         if (!order.getStatus().isPending()) {
@@ -212,13 +215,13 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
         if (failure instanceof OutOfStockException) {
             order.setStatus(OrderStatus.AWAITING_APPROVAL);
             order.setDecisionNote(failure.getMessage());
-            title = "Order #" + orderId + " needs to be changed";
+            title = "Order #" + TextUtils.orderCode(orderId) + " needs to be changed";
             next = " Reduce the quantity or remove the product.";
         } else {
             Policy policy = policies.findByHouseholdId(householdId).orElseThrow();
             order.setPaymentAttempts(order.getPaymentAttempts() + 1);
             payments.recordDecline(order, policy.getPaymentType(), failure.getMessage());
-            title = "Payment for order #" + orderId + " was declined";
+            title = "Payment for order #" + TextUtils.orderCode(orderId) + " was declined";
             if (order.getPaymentAttempts() >= Constants.MAX_PAYMENT_ATTEMPTS) {
                 close(order, 1);
                 next = " After " + Constants.MAX_PAYMENT_ATTEMPTS + " failed attempts the order was cancelled.";
@@ -233,7 +236,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
     }
 
     @Override
-    public void refund(AuthUser user, Long orderId, Map<Long, Integer> packs, String reason, String requestId) {
+    public void refund(AuthUser user, UUID orderId, Map<UUID, Integer> packs, String reason, String requestId) {
         user.requireOwner();
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
@@ -261,18 +264,18 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
         order.setRefundedTotal(order.getRefundedTotal().add(amount));
         journal.audit(user.householdId(), user.name(), "Refund", TextUtils.money(amount) + ". Reason: " + reason, orderId);
         journal.notify(user.householdId(), NotificationType.PAYMENT, "Refunded " + TextUtils.money(amount),
-                "For order #" + orderId + ": " + reason, orderId);
+                "For order #" + TextUtils.orderCode(orderId) + ": " + reason, orderId);
     }
 
     @Override
-    public void ship(Long householdId, Long orderId) {
+    public void ship(UUID householdId, UUID orderId) {
         guard.lock(householdId);
         PurchaseOrder order = find(householdId, orderId);
         if (order.getStatus() == OrderStatus.PAID) {
             order.setStatus(OrderStatus.SHIPPED);
             order.setShippedAt(clock.instant());
             journal.audit(householdId, order.getMerchant().getName(), "Shipment sent", "The order is on its way to you.", orderId);
-            journal.notify(householdId, NotificationType.DELIVERY, "Order #" + orderId + " is on its way to you",
+            journal.notify(householdId, NotificationType.DELIVERY, "Order #" + TextUtils.orderCode(orderId) + " is on its way to you",
                     order.getMerchant().getName() + " has sent it. Confirm when you receive it.", orderId);
         }
     }
@@ -281,17 +284,14 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
         order.setStatus(OrderStatus.CANCELLED);
         order.setClosedAt(clock.instant());
         order.setReviewUntil(null);
-        shopping.findByOrderId(order.getId()).forEach(item -> {
-            item.setStatus(ShoppingStatus.ACCEPTED);
-            item.setOrderId(null);
-        });
+        shopping.findByOrderId(order.getId()).forEach(ShoppingItem::returnToList);
         for (OrderLine line : order.getLines()) {
             snooze(order.getHouseholdId(), line, snoozeDays);
         }
     }
 
     @Override
-    public void snooze(Long householdId, OrderLine line, int days) {
+    public void snooze(UUID householdId, OrderLine line, int days) {
         rules.findByProduct(householdId, line.getProduct().getId()).filter(StockRule::isAutomatic)
                 .ifPresent(rule -> rule.setSnoozedUntil(clock.instant().plus(Duration.ofDays(days))));
     }
@@ -307,7 +307,7 @@ public class OrderExecutionServiceImpl implements OrderExecutionService {
         }
     }
 
-    private PurchaseOrder find(Long householdId, Long orderId) {
+    private PurchaseOrder find(UUID householdId, UUID orderId) {
         return orders.findByIdAndHouseholdId(orderId, householdId)
                 .orElseThrow(() -> new OrderNotFoundException(ExceptionMessages.Order.orderNotFound()));
     }

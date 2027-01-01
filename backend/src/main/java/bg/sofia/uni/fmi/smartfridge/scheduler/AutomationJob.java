@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
@@ -69,8 +70,8 @@ public class AutomationJob {
         });
     }
 
-    private static void forEach(List<Long> ids, Consumer<Long> action) {
-        for (Long id : ids) {
+    private static void forEach(List<UUID> ids, Consumer<UUID> action) {
+        for (UUID id : ids) {
             try {
                 action.accept(id);
             } catch (RuntimeException e) {

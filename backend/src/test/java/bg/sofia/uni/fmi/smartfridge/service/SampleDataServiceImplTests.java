@@ -31,6 +31,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
 import static bg.sofia.uni.fmi.smartfridge.TestData.product;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -63,7 +64,7 @@ public class SampleDataServiceImplTests {
     void setUp() {
         service = new SampleDataServiceImpl(products, rules, recipes, fridge, payments, CLOCK);
         catalog = IntStream.range(0, NAMES.size())
-                .mapToObj(i -> product((long) i + 1, NAMES.get(i), Category.DAIRY, "kg", 7))
+                .mapToObj(i -> product(uuid(i + 1), NAMES.get(i), Category.DAIRY, "kg", 7))
                 .collect(Collectors.toMap(Product::getName, Function.identity()));
         when(products.findVisible(HOUSEHOLD_ID)).thenReturn(List.copyOf(catalog.values()));
     }

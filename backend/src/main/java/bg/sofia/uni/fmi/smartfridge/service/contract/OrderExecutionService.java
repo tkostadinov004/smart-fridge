@@ -12,6 +12,7 @@ import bg.sofia.uni.fmi.smartfridge.model.order.OrderLine;
 import bg.sofia.uni.fmi.smartfridge.utils.Constants;
 
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Service contract for paying for, delivering, cancelling and refunding orders.
@@ -30,7 +31,7 @@ public interface OrderExecutionService {
      * @throws OutOfStockException         if the merchant no longer has enough packs
      * @throws PaymentDeclinedException    if the payment is declined
      */
-    void place(Long householdId, Long orderId, String actor, boolean automatic);
+    void place(UUID householdId, UUID orderId, String actor, boolean automatic);
 
     /**
      * Confirms the delivery of an order, charges only for what was delivered and puts it in the fridge.
@@ -42,7 +43,7 @@ public interface OrderExecutionService {
      * @throws InvalidOrderStateException if the order has not been paid
      * @throws InvalidRequestException    if a delivered quantity is out of range
      */
-    void deliver(AuthUser user, Long orderId, Map<Long, Integer> deliveredPacks);
+    void deliver(AuthUser user, UUID orderId, Map<UUID, Integer> deliveredPacks);
 
     /**
      * Cancels an order that has not been sent, releases its payment and stops automatic orders of its products
@@ -55,7 +56,7 @@ public interface OrderExecutionService {
      * @throws OrderNotFoundException     if the order does not belong to the household
      * @throws InvalidOrderStateException if the order has already been sent
      */
-    void cancel(AuthUser user, Long orderId, int snoozeDays);
+    void cancel(AuthUser user, UUID orderId, int snoozeDays);
 
     /**
      * Records a failed placement on the order and notifies the household. After
@@ -65,7 +66,7 @@ public interface OrderExecutionService {
      * @param orderId     the id of the order
      * @param failure     the {@link OrderExecutionException} that stopped the placement
      */
-    void recordFailure(Long householdId, Long orderId, OrderExecutionException failure);
+    void recordFailure(UUID householdId, UUID orderId, OrderExecutionException failure);
 
     /**
      * Refunds returned packs of a delivered order. Repeating a request with the same id has no effect.
@@ -79,7 +80,7 @@ public interface OrderExecutionService {
      * @throws InvalidOrderStateException if the order has not been delivered
      * @throws InvalidRequestException    if nothing or too much is returned
      */
-    void refund(AuthUser user, Long orderId, Map<Long, Integer> packs, String reason, String requestId);
+    void refund(AuthUser user, UUID orderId, Map<UUID, Integer> packs, String reason, String requestId);
 
     /**
      * Marks a paid order as sent by the merchant.
@@ -87,7 +88,7 @@ public interface OrderExecutionService {
      * @param householdId the id of the household
      * @param orderId     the id of the order
      */
-    void ship(Long householdId, Long orderId);
+    void ship(UUID householdId, UUID orderId);
 
     /**
      * Stops automatic orders of the product of an order line for some days.
@@ -96,5 +97,5 @@ public interface OrderExecutionService {
      * @param line        the order line
      * @param days        for how many days
      */
-    void snooze(Long householdId, OrderLine line, int days);
+    void snooze(UUID householdId, OrderLine line, int days);
 }

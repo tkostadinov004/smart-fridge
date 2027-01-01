@@ -64,6 +64,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.policy;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -127,7 +128,7 @@ public class PolicyServiceImplTests {
     @Test
     void testGet_ReturnsPolicyWithAllMerchants() {
         foundPolicy();
-        when(merchants.findAll()).thenReturn(List.of(shop(), merchant(2L, "Market", "2", "50", "5")));
+        when(merchants.findAll()).thenReturn(List.of(shop(), merchant(uuid(2), "Market", "2", "50", "5")));
 
         PolicyDetailsDTO result = service.get(HOUSEHOLD_ID);
 
@@ -158,7 +159,7 @@ public class PolicyServiceImplTests {
     @Test
     void testSave_ThrowsOnUnknownMerchant() {
         foundPolicy();
-        when(merchants.findAll()).thenReturn(List.of(merchant(2L, "Market", "2", "50", "5")));
+        when(merchants.findAll()).thenReturn(List.of(merchant(uuid(2), "Market", "2", "50", "5")));
 
         assertThatThrownBy(() -> service.save(OWNER, SAVE_POLICY))
                 .hasMessage(ExceptionMessages.Policy.unknownMerchant())
@@ -169,7 +170,7 @@ public class PolicyServiceImplTests {
 
     @Test
     void testSave_ReplacesRules() {
-        policy.getAllowedMerchantIds().add(99L);
+        policy.getAllowedMerchantIds().add(uuid(99));
         policy.getAllowedCategories().add(Category.ALCOHOL);
         foundPolicy();
         when(merchants.findAll()).thenReturn(List.of(shop()));

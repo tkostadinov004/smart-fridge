@@ -39,6 +39,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.orderLine;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -81,10 +82,10 @@ public class StockServiceImplTests {
 
     @Test
     void testLevels_CombinesBatchesRulesAndOpenOrders() {
-        FridgeItem late = fridgeItem(1L, milk, "1", TODAY.plusDays(4));
-        FridgeItem early = fridgeItem(2L, milk, "0.5", TODAY.plusDays(1));
+        FridgeItem late = fridgeItem(uuid(1), milk, "1", TODAY.plusDays(4));
+        FridgeItem early = fridgeItem(uuid(2), milk, "0.5", TODAY.plusDays(1));
         StockRule butterRule = stockRule(butter, "1", RefillMode.UP_TO, "2");
-        PurchaseOrder open = order(ORDER_ID, shop(), OrderStatus.PAID, orderLine(1L, offer(1L, shop(), milk, "A", "1", "2", 10), 2));
+        PurchaseOrder open = order(ORDER_ID, shop(), OrderStatus.PAID, orderLine(uuid(1), offer(uuid(1), shop(), milk, "A", "1", "2", 10), 2));
         when(items.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of(late, early));
         when(rules.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of(butterRule));
         when(orders.findByStatuses(HOUSEHOLD_ID, OrderStatus.OPEN)).thenReturn(List.of(open));
@@ -110,8 +111,8 @@ public class StockServiceImplTests {
 
     @Test
     void testLevels_IgnoresGivenOrders() {
-        PurchaseOrder open = order(ORDER_ID, shop(), OrderStatus.SCHEDULED, orderLine(1L, offer(1L, shop(), milk, "A", "1", "2", 10), 2));
-        when(items.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of(fridgeItem(1L, milk, "1", TODAY)));
+        PurchaseOrder open = order(ORDER_ID, shop(), OrderStatus.SCHEDULED, orderLine(uuid(1), offer(uuid(1), shop(), milk, "A", "1", "2", 10), 2));
+        when(items.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of(fridgeItem(uuid(1), milk, "1", TODAY)));
         when(rules.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of());
         when(orders.findByStatuses(HOUSEHOLD_ID, OrderStatus.OPEN)).thenReturn(List.of(open));
         when(events.findSince(HOUSEHOLD_ID, HISTORY_START)).thenReturn(List.of());
@@ -124,7 +125,7 @@ public class StockServiceImplTests {
     @Test
     void testLevels_ComputesDailyUseFromConsumption() {
         when(items.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of(
-                fridgeItem(1L, milk, "2", TODAY), fridgeItem(2L, butter, "1", TODAY)));
+                fridgeItem(uuid(1), milk, "2", TODAY), fridgeItem(uuid(2), butter, "1", TODAY)));
         when(rules.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of());
         when(orders.findByStatuses(HOUSEHOLD_ID, OrderStatus.OPEN)).thenReturn(List.of());
         when(events.findSince(HOUSEHOLD_ID, HISTORY_START)).thenReturn(List.of(

@@ -12,6 +12,7 @@ import bg.sofia.uni.fmi.smartfridge.exception.recipe.RecipeNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Service contract for recipes and planned uses.
@@ -23,7 +24,7 @@ public interface RecipeService {
      * @param householdId the id of the household
      * @return a list of {@link RecipeDetailsDTO}
      */
-    List<RecipeDetailsDTO> list(Long householdId);
+    List<RecipeDetailsDTO> list(UUID householdId);
 
     /**
      * Creates or updates a recipe.
@@ -35,7 +36,7 @@ public interface RecipeService {
      * @throws ProductNotFoundException if an ingredient is not visible to the household
      * @throws InvalidRequestException  if a product is added twice
      */
-    void save(AuthUser user, Long recipeId, SaveRecipeDTO dto);
+    void save(AuthUser user, UUID recipeId, SaveRecipeDTO dto);
 
     /**
      * Deletes a recipe.
@@ -44,7 +45,7 @@ public interface RecipeService {
      * @param recipeId the id of the recipe
      * @throws RecipeNotFoundException if the recipe does not belong to the household
      */
-    void delete(AuthUser user, Long recipeId);
+    void delete(AuthUser user, UUID recipeId);
 
     /**
      * Takes the ingredients of a recipe out of the fridge.
@@ -54,7 +55,7 @@ public interface RecipeService {
      * @throws RecipeNotFoundException     if the recipe does not belong to the household
      * @throws MissingIngredientsException if the fridge does not have all ingredients
      */
-    void cook(AuthUser user, Long recipeId);
+    void cook(AuthUser user, UUID recipeId);
 
     /**
      * Adds what is missing for a recipe to the shopping list.
@@ -63,7 +64,7 @@ public interface RecipeService {
      * @param recipeId the id of the recipe
      * @throws RecipeNotFoundException if the recipe does not belong to the household
      */
-    void addMissingToList(AuthUser user, Long recipeId);
+    void addMissingToList(AuthUser user, UUID recipeId);
 
     /**
      * Returns the planned uses that are not done or cancelled.
@@ -71,7 +72,7 @@ public interface RecipeService {
      * @param householdId the id of the household
      * @return a list of {@link PlanDetailsDTO}
      */
-    List<PlanDetailsDTO> plans(Long householdId);
+    List<PlanDetailsDTO> plans(UUID householdId);
 
     /**
      * Plans a recipe, or a quantity of a product, for a date.
@@ -89,7 +90,7 @@ public interface RecipeService {
      * @param planId the id of the plan
      * @throws PlanNotFoundException if the plan does not belong to the household
      */
-    void completePlan(AuthUser user, Long planId);
+    void completePlan(AuthUser user, UUID planId);
 
     /**
      * Cancels a plan.
@@ -98,5 +99,5 @@ public interface RecipeService {
      * @param planId the id of the plan
      * @throws PlanNotFoundException if the plan does not belong to the household
      */
-    void cancelPlan(AuthUser user, Long planId);
+    void cancelPlan(AuthUser user, UUID planId);
 }

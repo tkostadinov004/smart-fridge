@@ -24,6 +24,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.MEMBER;
@@ -32,6 +33,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.NOW;
 import static bg.sofia.uni.fmi.smartfridge.TestData.ORDER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.doThrow;
@@ -46,7 +48,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {FridgeController.class})
 public class FridgeControllerTests extends BaseControllerTests {
-    private static final Long BATCH_ID = 7L;
+    private static final UUID BATCH_ID = uuid(7);
     private static final BigDecimal QUANTITY = new BigDecimal("0.5");
     private static final AddToFridgeDTO ADD_DTO = new AddToFridgeDTO(MILK_ID, QUANTITY, "Meadow", TODAY.plusDays(5));
     private static final ConsumeDTO CONSUME_DTO = new ConsumeDTO(MILK_ID, QUANTITY, false, null);
@@ -69,7 +71,7 @@ public class FridgeControllerTests extends BaseControllerTests {
 
         mockMvc.perform(asMember(get("/api/fridge")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].productId").value(MILK_ID))
+                .andExpect(jsonPath("$[0].productId").value(MILK_ID.toString()))
                 .andExpect(jsonPath("$[0].name").value("Milk"))
                 .andExpect(jsonPath("$[0].low").value(true))
                 .andExpect(jsonPath("$[0].nearestExpiry").value(TODAY.toString()));
@@ -87,7 +89,7 @@ public class FridgeControllerTests extends BaseControllerTests {
 
     @Test
     public void testGetEvents_ReturnsOk() throws Exception {
-        FridgeEventDTO event = new FridgeEventDTO(1L, "Milk", "l", EventType.CONSUMED, QUANTITY, "Owner", null, NOW);
+        FridgeEventDTO event = new FridgeEventDTO(uuid(1), "Milk", "l", EventType.CONSUMED, QUANTITY, "Owner", null, NOW);
         when(fridgeViewService.events(HOUSEHOLD_ID)).thenReturn(List.of(event));
 
         mockMvc.perform(asOwner(get("/api/fridge/events")))
@@ -139,7 +141,7 @@ public class FridgeControllerTests extends BaseControllerTests {
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(CONSUME_DTO)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID));
+                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID.toString()));
 
         verify(fridgeService).consume(OWNER, MILK_ID, QUANTITY, false, null);
     }
@@ -162,7 +164,7 @@ public class FridgeControllerTests extends BaseControllerTests {
     public void testCorrect_ReturnsNewOrderIds() throws Exception {
         when(orderFlowService.checkStock(HOUSEHOLD_ID)).thenReturn(List.of());
 
-        mockMvc.perform(asOwner(put("/api/fridge/items/%d".formatted(BATCH_ID)))
+        mockMvc.perform(asOwner(put("/api/fridge/items/%s".formatted(BATCH_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(CORRECT_DTO)))
                 .andExpect(status().isOk())
@@ -175,7 +177,7 @@ public class FridgeControllerTests extends BaseControllerTests {
     public void testCorrect_ReturnsBadRequestOnInvalidData() throws Exception {
         CorrectBatchDTO invalid = new CorrectBatchDTO(new BigDecimal("-1"), null);
 
-        mockMvc.perform(asOwner(put("/api/fridge/items/%d".formatted(BATCH_ID)))
+        mockMvc.perform(asOwner(put("/api/fridge/items/%s".formatted(BATCH_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(invalid)))
                 .andExpect(status().isBadRequest())
@@ -187,7 +189,7 @@ public class FridgeControllerTests extends BaseControllerTests {
         doThrow(new BatchNotFoundException(ExceptionMessages.Fridge.batchNotFound()))
                 .when(fridgeService).correct(any(), any(), any(), any());
 
-        mockMvc.perform(asOwner(put("/api/fridge/items/%d".formatted(BATCH_ID)))
+        mockMvc.perform(asOwner(put("/api/fridge/items/%s".formatted(BATCH_ID)))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(CORRECT_DTO)))
                 .andExpect(status().isNotFound())

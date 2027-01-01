@@ -43,6 +43,7 @@ import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.BUTTER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
@@ -60,13 +61,13 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.orderLine;
 import static bg.sofia.uni.fmi.smartfridge.TestData.policy;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
@@ -114,8 +115,8 @@ public class OrderExecutionServiceImplTests {
         service = new OrderExecutionServiceImpl(guard, orders, policies, offers, shopping, rules, payments, fridge,
                 decider, journal, CLOCK);
         shop = shop();
-        milkLine = orderLine(1L, offer(1L, shop, milk(), "A", "1", "2", 10), 2);
-        butterLine = orderLine(2L, offer(2L, shop, butter(), "B", "1", "5", 10), 1);
+        milkLine = orderLine(uuid(1), offer(uuid(1), shop, milk(), "A", "1", "2", 10), 2);
+        butterLine = orderLine(uuid(2), offer(uuid(2), shop, butter(), "B", "1", "5", 10), 1);
         order = order(ORDER_ID, shop, OrderStatus.AWAITING_APPROVAL, milkLine, butterLine);
         order.setDeliveryFee(new BigDecimal("3"));
         order.setTotal(new BigDecimal("12"));
@@ -178,7 +179,7 @@ public class OrderExecutionServiceImplTests {
 
         verify(journal, times(1)).audit(HOUSEHOLD_ID, Constants.SYSTEM_ACTOR, "Automatic payment stopped",
                 "Over the limit.", ORDER_ID);
-        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.APPROVAL, "Order #100 is waiting for approval",
+        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.APPROVAL, "Order #00000100 is waiting for approval",
                 "The rules no longer allow it to proceed on its own. Over the limit.", ORDER_ID);
         verifyNoInteractions(offers, payments);
     }
@@ -187,7 +188,7 @@ public class OrderExecutionServiceImplTests {
     void testPlace_ThrowsWhenMerchantIsOutOfStock() {
         foundOrder();
         foundPolicy();
-        when(offers.takeStock(1L, 2)).thenReturn(0);
+        when(offers.takeStock(uuid(1), 2)).thenReturn(0);
 
         assertThatThrownBy(() -> service.place(HOUSEHOLD_ID, ORDER_ID, OWNER.name(), false))
                 .hasMessage(ExceptionMessages.Order.outOfStock("Shop", "Milk", "A"))
@@ -200,14 +201,14 @@ public class OrderExecutionServiceImplTests {
     void testPlace_ApprovedOrderIsPaid() {
         foundOrder();
         foundPolicy();
-        when(offers.takeStock(anyLong(), anyInt())).thenReturn(1);
+        when(offers.takeStock(any(UUID.class), anyInt())).thenReturn(1);
         when(decider.spentThisMonth(HOUSEHOLD_ID)).thenReturn(BigDecimal.ZERO);
 
         service.place(HOUSEHOLD_ID, ORDER_ID, OWNER.name(), false);
 
         verify(guard, times(1)).lock(HOUSEHOLD_ID);
-        verify(offers, times(1)).takeStock(1L, 2);
-        verify(offers, times(1)).takeStock(2L, 1);
+        verify(offers, times(1)).takeStock(uuid(1), 2);
+        verify(offers, times(1)).takeStock(uuid(2), 1);
         verify(payments, times(1)).authorize(order, policy);
         assertEquals(OrderStatus.PAID, order.getStatus());
         assertEquals(NOW, order.getPlacedAt());
@@ -215,9 +216,9 @@ public class OrderExecutionServiceImplTests {
         assertNull(order.getReviewUntil());
         verify(journal, times(1)).audit(HOUSEHOLD_ID, OWNER.name(), "Approved payment",
                 "12,00 € for Shop. Note.", ORDER_ID);
-        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.PAYMENT, "Order #100 has been sent to Shop",
+        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.PAYMENT, "Order #00000100 has been sent to Shop",
                 "12,00 € are held until delivery.", ORDER_ID);
-        verify(journal, never()).notifyOnce(anyLong(), any(), anyString(), anyString(), anyString());
+        verify(journal, never()).notifyOnce(any(UUID.class), any(), anyString(), anyString(), anyString());
         verifyNoInteractions(fridge);
     }
 
@@ -226,7 +227,7 @@ public class OrderExecutionServiceImplTests {
         order.setStatus(OrderStatus.SCHEDULED);
         foundOrder();
         foundPolicy();
-        when(offers.takeStock(anyLong(), anyInt())).thenReturn(1);
+        when(offers.takeStock(any(UUID.class), anyInt())).thenReturn(1);
         when(decider.spentThisMonth(HOUSEHOLD_ID)).thenReturn(BigDecimal.ZERO);
 
         service.place(HOUSEHOLD_ID, ORDER_ID, Constants.SYSTEM_ACTOR, true);
@@ -242,7 +243,7 @@ public class OrderExecutionServiceImplTests {
     void testPlace_WarnsWhenMonthlyBudgetIsAlmostUsed() {
         foundOrder();
         foundPolicy();
-        when(offers.takeStock(anyLong(), anyInt())).thenReturn(1);
+        when(offers.takeStock(any(UUID.class), anyInt())).thenReturn(1);
         when(decider.spentThisMonth(HOUSEHOLD_ID)).thenReturn(new BigDecimal("320"));
 
         service.place(HOUSEHOLD_ID, ORDER_ID, OWNER.name(), false);
@@ -256,16 +257,16 @@ public class OrderExecutionServiceImplTests {
         policy.setInstantDelivery(true);
         foundOrder();
         foundPolicy();
-        when(offers.takeStock(anyLong(), anyInt())).thenReturn(1);
+        when(offers.takeStock(any(UUID.class), anyInt())).thenReturn(1);
         when(decider.spentThisMonth(HOUSEHOLD_ID)).thenReturn(BigDecimal.ZERO);
 
         service.place(HOUSEHOLD_ID, ORDER_ID, OWNER.name(), false);
 
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
-        assertEquals("SF-2026-000100", order.getReceiptNumber());
+        assertEquals("SF-2026-000000000100", order.getReceiptNumber());
         assertThat(order.getChargedTotal()).isEqualByComparingTo("12");
         verify(fridge, times(2)).store(eq(HOUSEHOLD_ID), any(), any(), anyString(), isNull(), eq(EventType.DELIVERED),
-                eq(OWNER.name()), eq("Order #100"));
+                eq(OWNER.name()), eq("Order #00000100"));
     }
 
     @Test
@@ -292,7 +293,7 @@ public class OrderExecutionServiceImplTests {
         order.setStatus(OrderStatus.SHIPPED);
         foundOrder();
 
-        assertThatThrownBy(() -> service.deliver(OWNER, ORDER_ID, Map.of(1L, 3)))
+        assertThatThrownBy(() -> service.deliver(OWNER, ORDER_ID, Map.of(uuid(1), 3)))
                 .hasMessage(ExceptionMessages.Order.invalidDeliveredPacks("Milk", 2))
                 .isExactlyInstanceOf(InvalidRequestException.class);
 
@@ -306,21 +307,21 @@ public class OrderExecutionServiceImplTests {
         foundOrder();
         when(shopping.findByOrderId(ORDER_ID)).thenReturn(List.of(listed));
 
-        service.deliver(OWNER, ORDER_ID, Map.of(1L, 1, 2L, 0));
+        service.deliver(OWNER, ORDER_ID, Map.of(uuid(1), 1, uuid(2), 0));
 
         assertEquals(1, milkLine.getDeliveredPacks());
         assertEquals(0, butterLine.getDeliveredPacks());
         verify(fridge, times(1)).store(eq(HOUSEHOLD_ID), eq(milkLine.getProduct()),
                 argThat(quantity -> quantity.compareTo(BigDecimal.ONE) == 0), eq("A"), isNull(),
-                eq(EventType.DELIVERED), eq(OWNER.name()), eq("Order #100"));
-        verify(fridge, never()).store(anyLong(), eq(butterLine.getProduct()), any(), any(), any(), any(), any(), any());
+                eq(EventType.DELIVERED), eq(OWNER.name()), eq("Order #00000100"));
+        verify(fridge, never()).store(any(UUID.class), eq(butterLine.getProduct()), any(), any(), any(), any(), any(), any());
         assertThat(captured()).isEqualByComparingTo("5");
         assertThat(order.getChargedTotal()).isEqualByComparingTo("5");
         assertEquals(OrderStatus.DELIVERED, order.getStatus());
         assertEquals(NOW, order.getDeliveredAt());
         verify(shopping, times(1)).deleteAll(List.of(listed));
         verify(journal, times(1)).audit(HOUSEHOLD_ID, OWNER.name(), "Delivery received",
-                "Charged 5,00 € for what was actually delivered instead of 12,00 €. Receipt SF-2026-000100.", ORDER_ID);
+                "Charged 5,00 € for what was actually delivered instead of 12,00 €. Receipt SF-2026-000000000100.", ORDER_ID);
     }
 
     @Test
@@ -328,7 +329,7 @@ public class OrderExecutionServiceImplTests {
         order.setStatus(OrderStatus.PAID);
         foundOrder();
 
-        service.deliver(OWNER, ORDER_ID, Map.of(1L, 0, 2L, 0));
+        service.deliver(OWNER, ORDER_ID, Map.of(uuid(1), 0, uuid(2), 0));
 
         assertThat(captured()).isEqualByComparingTo("0");
         verifyNoInteractions(fridge);
@@ -374,8 +375,8 @@ public class OrderExecutionServiceImplTests {
         service.cancel(OWNER, ORDER_ID, 3);
 
         verify(payments, times(1)).release(order);
-        verify(offers, times(1)).returnStock(1L, 2);
-        verify(offers, times(1)).returnStock(2L, 1);
+        verify(offers, times(1)).returnStock(uuid(1), 2);
+        verify(offers, times(1)).returnStock(uuid(2), 1);
         assertEquals(OrderStatus.CANCELLED, order.getStatus());
         assertEquals(NOW, order.getClosedAt());
         assertEquals(NOW.plus(Duration.ofDays(3)), rule.getSnoozedUntil());
@@ -402,6 +403,21 @@ public class OrderExecutionServiceImplTests {
     }
 
     @Test
+    void testCancel_ReturnsUnacceptedItemsAsSuggestions() {
+        ShoppingItem listed = new ShoppingItem();
+        listed.setStatus(ShoppingStatus.ORDERED);
+        listed.setSuggested(true);
+        listed.setOrderId(ORDER_ID);
+        foundOrder();
+        when(shopping.findByOrderId(ORDER_ID)).thenReturn(List.of(listed));
+
+        service.cancel(OWNER, ORDER_ID, 1);
+
+        assertEquals(ShoppingStatus.PROPOSED, listed.getStatus());
+        assertNull(listed.getOrderId());
+    }
+
+    @Test
     void testRecordFailure_IgnoresOrderThatIsNoLongerPending() {
         order.setStatus(OrderStatus.PAID);
         foundOrder();
@@ -425,7 +441,7 @@ public class OrderExecutionServiceImplTests {
         assertEquals("No milk.", order.getDecisionNote());
         assertEquals("No milk.", order.getFailureNote());
         assertEquals(0, order.getPaymentAttempts());
-        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.ERROR, "Order #100 needs to be changed",
+        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.ERROR, "Order #00000100 needs to be changed",
                 "No milk. Reduce the quantity or remove the product.", ORDER_ID);
         verifyNoInteractions(payments);
     }
@@ -440,7 +456,7 @@ public class OrderExecutionServiceImplTests {
         assertEquals(OrderStatus.PAYMENT_FAILED, order.getStatus());
         assertEquals(1, order.getPaymentAttempts());
         verify(payments, times(1)).recordDecline(order, PaymentType.WALLET, "Declined.");
-        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.ERROR, "Payment for order #100 was declined",
+        verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.ERROR, "Payment for order #00000100 was declined",
                 "Declined. Attempt 1 of 3. Top up the wallet or change the payment method and try again.", ORDER_ID);
     }
 
@@ -461,7 +477,7 @@ public class OrderExecutionServiceImplTests {
 
     @Test
     void testRefund_ThrowsForMember() {
-        assertThatThrownBy(() -> service.refund(MEMBER, ORDER_ID, Map.of(1L, 1), "broken", "r1"))
+        assertThatThrownBy(() -> service.refund(MEMBER, ORDER_ID, Map.of(uuid(1), 1), "broken", "r1"))
                 .hasMessage(ExceptionMessages.Auth.ownerOnly())
                 .isExactlyInstanceOf(NotHouseholdOwnerException.class);
     }
@@ -471,7 +487,7 @@ public class OrderExecutionServiceImplTests {
         order.setStatus(OrderStatus.SHIPPED);
         foundOrder();
 
-        assertThatThrownBy(() -> service.refund(OWNER, ORDER_ID, Map.of(1L, 1), "broken", "r1"))
+        assertThatThrownBy(() -> service.refund(OWNER, ORDER_ID, Map.of(uuid(1), 1), "broken", "r1"))
                 .hasMessage(ExceptionMessages.Order.refundNotDelivered())
                 .isExactlyInstanceOf(InvalidOrderStateException.class);
     }
@@ -482,7 +498,7 @@ public class OrderExecutionServiceImplTests {
         foundOrder();
         when(payments.isRefunded(order, "r1")).thenReturn(true);
 
-        service.refund(OWNER, ORDER_ID, Map.of(1L, 1), "broken", "r1");
+        service.refund(OWNER, ORDER_ID, Map.of(uuid(1), 1), "broken", "r1");
 
         verify(payments, never()).refund(any(), any(), anyString());
         assertEquals(0, milkLine.getRefundedPacks());
@@ -494,7 +510,7 @@ public class OrderExecutionServiceImplTests {
         milkLine.setRefundedPacks(1);
         foundOrder();
 
-        assertThatThrownBy(() -> service.refund(OWNER, ORDER_ID, Map.of(1L, 2), "broken", "r1"))
+        assertThatThrownBy(() -> service.refund(OWNER, ORDER_ID, Map.of(uuid(1), 2), "broken", "r1"))
                 .hasMessage(ExceptionMessages.Order.tooManyReturned("Milk", 1))
                 .isExactlyInstanceOf(InvalidRequestException.class);
     }
@@ -516,7 +532,7 @@ public class OrderExecutionServiceImplTests {
         delivered();
         foundOrder();
 
-        service.refund(OWNER, ORDER_ID, Map.of(1L, 1), "broken", "r1");
+        service.refund(OWNER, ORDER_ID, Map.of(uuid(1), 1), "broken", "r1");
 
         ArgumentCaptor<BigDecimal> captor = ArgumentCaptor.forClass(BigDecimal.class);
         verify(payments, times(1)).refund(eq(order), captor.capture(), eq("r1"));
@@ -525,7 +541,7 @@ public class OrderExecutionServiceImplTests {
         assertThat(order.getRefundedTotal()).isEqualByComparingTo("2");
         verify(journal, times(1)).audit(HOUSEHOLD_ID, OWNER.name(), "Refund", "2,00 €. Reason: broken", ORDER_ID);
         verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.PAYMENT, "Refunded 2,00 €",
-                "For order #100: broken", ORDER_ID);
+                "For order #00000100: broken", ORDER_ID);
     }
 
     @Test

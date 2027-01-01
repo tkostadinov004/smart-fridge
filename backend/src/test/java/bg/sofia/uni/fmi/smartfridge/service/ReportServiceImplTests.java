@@ -4,6 +4,7 @@ import bg.sofia.uni.fmi.smartfridge.dto.output.journal.AuditEntryDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.journal.NotificationDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.payment.MoneyOverviewDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.payment.MonthSpendDTO;
+import bg.sofia.uni.fmi.smartfridge.exception.journal.NotificationNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.model.journal.AuditEntry;
 import bg.sofia.uni.fmi.smartfridge.model.journal.Notification;
 import bg.sofia.uni.fmi.smartfridge.model.merchant.Merchant;
@@ -17,6 +18,7 @@ import bg.sofia.uni.fmi.smartfridge.repository.PolicyRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.PurchaseOrderRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.WalletRepository;
 import bg.sofia.uni.fmi.smartfridge.service.contract.OrderDecisionService;
+import bg.sofia.uni.fmi.smartfridge.utils.messages.ExceptionMessages;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +33,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
@@ -43,9 +46,11 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.orderLine;
 import static bg.sofia.uni.fmi.smartfridge.TestData.policy;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static bg.sofia.uni.fmi.smartfridge.TestData.wallet;
 import static bg.sofia.uni.fmi.smartfridge.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.when;
@@ -83,11 +88,11 @@ public class ReportServiceImplTests {
     @Test
     void testMoney_SumsSpendingByMonthAndCategory() {
         PurchaseOrder thisMonth = placed(ORDER_ID, OrderStatus.PAID, NOW.minus(Duration.ofHours(1)),
-                orderLine(1L, offer(1L, shop, milk(), "A", "1", "2", 10), 2));
+                orderLine(uuid(1), offer(uuid(1), shop, milk(), "A", "1", "2", 10), 2));
         thisMonth.setDeliveryFee(new BigDecimal("3"));
         thisMonth.setTotal(new BigDecimal("7"));
-        PurchaseOrder february = placed(50L, OrderStatus.DELIVERED, Instant.parse("2026-02-10T10:00:00Z"),
-                orderLine(2L, offer(2L, shop, butter(), "B", "1", "5", 10), 2));
+        PurchaseOrder february = placed(uuid(50), OrderStatus.DELIVERED, Instant.parse("2026-02-10T10:00:00Z"),
+                orderLine(uuid(2), offer(uuid(2), shop, butter(), "B", "1", "5", 10), 2));
         february.setChargedTotal(new BigDecimal("10"));
         february.setRefundedTotal(new BigDecimal("4"));
         mockOverview(List.of(february, thisMonth));
@@ -116,7 +121,7 @@ public class ReportServiceImplTests {
 
     @Test
     void testMoney_CountsOnlyKeptPacksOfDeliveredOrders() {
-        OrderLine line = orderLine(1L, offer(1L, shop, milk(), "A", "1", "2", 10), 3);
+        OrderLine line = orderLine(uuid(1), offer(uuid(1), shop, milk(), "A", "1", "2", 10), 3);
         line.setDeliveredPacks(2);
         line.setRefundedPacks(2);
         PurchaseOrder delivered = placed(ORDER_ID, OrderStatus.DELIVERED, NOW.minus(Duration.ofDays(1)), line);
@@ -133,7 +138,7 @@ public class ReportServiceImplTests {
         Notification notification = new Notification();
         notification.setTitle("Title");
         notification.setReadAt(NOW);
-        when(notifications.findTop60ByHouseholdIdOrderByIdDesc(HOUSEHOLD_ID)).thenReturn(List.of(withId(notification, 1L)));
+        when(notifications.findTop60ByHouseholdIdAndDismissedAtIsNullOrderByIdDesc(HOUSEHOLD_ID)).thenReturn(List.of(withId(notification, uuid(1))));
 
         List<NotificationDTO> result = service.notifications(HOUSEHOLD_ID);
 
@@ -150,6 +155,35 @@ public class ReportServiceImplTests {
 
         assertEquals(NOW, first.getReadAt());
         assertEquals(NOW, second.getReadAt());
+    }
+
+    @Test
+    void testMarkRead_MarksOnlyThatNotification() {
+        Notification notification = new Notification();
+        when(notifications.findByIdAndHouseholdId(uuid(1), HOUSEHOLD_ID)).thenReturn(Optional.of(notification));
+
+        service.markRead(HOUSEHOLD_ID, uuid(1));
+
+        assertEquals(NOW, notification.getReadAt());
+    }
+
+    @Test
+    void testDismiss_HidesNotification() {
+        Notification notification = new Notification();
+        when(notifications.findByIdAndHouseholdId(uuid(1), HOUSEHOLD_ID)).thenReturn(Optional.of(notification));
+
+        service.dismiss(HOUSEHOLD_ID, uuid(1));
+
+        assertEquals(NOW, notification.getDismissedAt());
+    }
+
+    @Test
+    void testDismiss_ThrowsOnUnknownNotification() {
+        when(notifications.findByIdAndHouseholdId(uuid(1), HOUSEHOLD_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.dismiss(HOUSEHOLD_ID, uuid(1)))
+                .hasMessage(ExceptionMessages.Notification.notificationNotFound())
+                .isExactlyInstanceOf(NotificationNotFoundException.class);
     }
 
     @Test
@@ -173,7 +207,7 @@ public class ReportServiceImplTests {
         when(payments.findTop100ByHouseholdIdOrderByIdDesc(HOUSEHOLD_ID)).thenReturn(List.of());
     }
 
-    private PurchaseOrder placed(Long id, OrderStatus status, Instant placedAt, OrderLine line) {
+    private PurchaseOrder placed(UUID id, OrderStatus status, Instant placedAt, OrderLine line) {
         PurchaseOrder order = order(id, shop, status, line);
         order.setPlacedAt(placedAt);
         return order;

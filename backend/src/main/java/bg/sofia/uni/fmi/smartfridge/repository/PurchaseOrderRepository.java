@@ -11,10 +11,11 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Long> {
+public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, UUID> {
 
-    Optional<PurchaseOrder> findByIdAndHouseholdId(Long id, Long householdId);
+    Optional<PurchaseOrder> findByIdAndHouseholdId(UUID id, UUID householdId);
 
     /**
      * Returns all orders of a household, newest first, with their merchants.
@@ -23,7 +24,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
      * @return a list of {@link PurchaseOrder}
      */
     @Query("select o from PurchaseOrder o join fetch o.merchant where o.householdId = :hid order by o.id desc")
-    List<PurchaseOrder> findByHousehold(@Param("hid") Long householdId);
+    List<PurchaseOrder> findByHousehold(@Param("hid") UUID householdId);
 
     /**
      * Returns the orders of a household in some statuses, with their merchants.
@@ -33,7 +34,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
      * @return a list of {@link PurchaseOrder}
      */
     @Query("select o from PurchaseOrder o join fetch o.merchant where o.householdId = :hid and o.status in :statuses order by o.id")
-    List<PurchaseOrder> findByStatuses(@Param("hid") Long householdId, @Param("statuses") Collection<OrderStatus> statuses);
+    List<PurchaseOrder> findByStatuses(@Param("hid") UUID householdId, @Param("statuses") Collection<OrderStatus> statuses);
 
     /**
      * Returns the orders of a household placed since a moment and now in some statuses.
@@ -44,7 +45,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
      * @return a list of {@link PurchaseOrder}
      */
     @Query("select o from PurchaseOrder o where o.householdId = :hid and o.placedAt >= :since and o.status in :statuses order by o.id")
-    List<PurchaseOrder> findPlacedSince(@Param("hid") Long householdId, @Param("since") Instant since, @Param("statuses") Collection<OrderStatus> statuses);
+    List<PurchaseOrder> findPlacedSince(@Param("hid") UUID householdId, @Param("since") Instant since, @Param("statuses") Collection<OrderStatus> statuses);
 
     /**
      * Returns the ids of the orders in a status whose review time has passed, of all households.
@@ -54,7 +55,7 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
      * @return a list of order ids
      */
     @Query("select o.id from PurchaseOrder o where o.status = :status and o.reviewUntil <= :now order by o.id")
-    List<Long> findDueIds(@Param("status") OrderStatus status, @Param("now") Instant now);
+    List<UUID> findDueIds(@Param("status") OrderStatus status, @Param("now") Instant now);
 
     /**
      * Returns the ids of the orders in a status placed before a moment, of all households.
@@ -64,5 +65,5 @@ public interface PurchaseOrderRepository extends JpaRepository<PurchaseOrder, Lo
      * @return a list of order ids
      */
     @Query("select o.id from PurchaseOrder o where o.status = :status and o.placedAt <= :before order by o.id")
-    List<Long> findPlacedBefore(@Param("status") OrderStatus status, @Param("before") Instant before);
+    List<UUID> findPlacedBefore(@Param("status") OrderStatus status, @Param("before") Instant before);
 }

@@ -9,6 +9,8 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.UUID;
+
 /**
  * Serializes the changes to a household.
  *
@@ -32,7 +34,7 @@ public class HouseholdGuard {
      * @throws HouseholdNotFoundException if the household does not exist
      */
     @Transactional(propagation = Propagation.MANDATORY)
-    public Household lock(Long householdId) {
+    public Household lock(UUID householdId) {
         return households.lockById(householdId).orElseThrow(() -> new HouseholdNotFoundException(ExceptionMessages.Household.householdNotFound()));
     }
 }

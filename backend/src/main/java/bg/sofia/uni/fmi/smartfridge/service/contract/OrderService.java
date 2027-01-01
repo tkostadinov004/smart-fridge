@@ -10,6 +10,7 @@ import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 /**
  * Service contract for reading and changing orders.
@@ -21,7 +22,7 @@ public interface OrderService {
      * @param householdId the id of the household
      * @return a list of {@link OrderSummaryDTO}
      */
-    List<OrderSummaryDTO> list(Long householdId);
+    List<OrderSummaryDTO> list(UUID householdId);
 
     /**
      * Returns an order with its lines, rule checks and payments.
@@ -31,7 +32,7 @@ public interface OrderService {
      * @return {@link OrderDetailsDTO}
      * @throws OrderNotFoundException if the order does not belong to the household
      */
-    OrderDetailsDTO get(Long householdId, Long orderId);
+    OrderDetailsDTO get(UUID householdId, UUID orderId);
 
     /**
      * Changes the packs of a pending order and runs the rule checks again. Lines with 0 packs are removed.
@@ -44,5 +45,5 @@ public interface OrderService {
      * @throws InvalidOrderStateException if the order has already been paid
      * @throws InvalidRequestException    if the order becomes empty or falls below the merchant minimum
      */
-    void edit(AuthUser user, Long orderId, Map<Long, Integer> packs);
+    void edit(AuthUser user, UUID orderId, Map<UUID, Integer> packs);
 }

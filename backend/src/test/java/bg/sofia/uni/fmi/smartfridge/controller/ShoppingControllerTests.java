@@ -19,12 +19,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.UUID;
 
-import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.MEMBER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.MILK_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.ORDER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -38,7 +39,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {ShoppingController.class})
 public class ShoppingControllerTests extends BaseControllerTests {
-    private static final Long ITEM_ID = 3L;
+    private static final UUID ITEM_ID = uuid(3);
     private static final BigDecimal QUANTITY = new BigDecimal("2");
     private static final AddToShoppingListDTO ADD_DTO = new AddToShoppingListDTO(MILK_ID, QUANTITY, "Low fat");
 
@@ -50,7 +51,7 @@ public class ShoppingControllerTests extends BaseControllerTests {
 
     @Test
     public void testGetShoppingList_ReturnsOk() throws Exception {
-        when(shoppingService.get(HOUSEHOLD_ID)).thenReturn(new ShoppingListDTO(List.of(), List.of(), List.of()));
+        when(shoppingService.get(MEMBER)).thenReturn(new ShoppingListDTO(List.of(), List.of(), List.of(), null));
 
         mockMvc.perform(asMember(get("/api/shopping")))
                 .andExpect(status().isOk())
@@ -101,7 +102,7 @@ public class ShoppingControllerTests extends BaseControllerTests {
 
     @Test
     public void testAcceptItem_ReturnsNoContentWhenSuccessful() throws Exception {
-        mockMvc.perform(asOwner(post("/api/shopping/%d/accept".formatted(ITEM_ID))))
+        mockMvc.perform(asOwner(post("/api/shopping/%s/accept".formatted(ITEM_ID))))
                 .andExpect(status().isNoContent());
 
         verify(shoppingService).accept(OWNER, ITEM_ID);
@@ -112,14 +113,14 @@ public class ShoppingControllerTests extends BaseControllerTests {
         doThrow(new NotHouseholdOwnerException(ExceptionMessages.Auth.ownerOnly()))
                 .when(shoppingService).accept(MEMBER, ITEM_ID);
 
-        mockMvc.perform(asMember(post("/api/shopping/%d/accept".formatted(ITEM_ID))))
+        mockMvc.perform(asMember(post("/api/shopping/%s/accept".formatted(ITEM_ID))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value(ExceptionMessages.Auth.ownerOnly()));
     }
 
     @Test
     public void testRemoveItem_ReturnsNoContentWhenSuccessful() throws Exception {
-        mockMvc.perform(asOwner(delete("/api/shopping/%d".formatted(ITEM_ID))))
+        mockMvc.perform(asOwner(delete("/api/shopping/%s".formatted(ITEM_ID))))
                 .andExpect(status().isNoContent());
 
         verify(shoppingService).remove(OWNER, ITEM_ID);
@@ -130,7 +131,7 @@ public class ShoppingControllerTests extends BaseControllerTests {
         doThrow(new ShoppingItemNotFoundException(ExceptionMessages.Shopping.shoppingItemNotFound()))
                 .when(shoppingService).remove(OWNER, ITEM_ID);
 
-        mockMvc.perform(asOwner(delete("/api/shopping/%d".formatted(ITEM_ID))))
+        mockMvc.perform(asOwner(delete("/api/shopping/%s".formatted(ITEM_ID))))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value(ExceptionMessages.Shopping.shoppingItemNotFound()));
     }
@@ -138,56 +139,56 @@ public class ShoppingControllerTests extends BaseControllerTests {
     @Test
     public void testOrderNow_ReturnsNewOrderIds() throws Exception {
         BigDecimal maxTotal = new BigDecimal("50");
-        when(replenishmentService.orderNow(OWNER, maxTotal)).thenReturn(List.of(ORDER_ID));
+        when(replenishmentService.orderNow(OWNER, maxTotal, uuid(2))).thenReturn(List.of(ORDER_ID));
 
         mockMvc.perform(asOwner(post("/api/shopping/order"))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(maxTotal))))
+                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(maxTotal, uuid(2)))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID));
+                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID.toString()));
     }
 
     @Test
     public void testOrderNow_OrdersWithoutLimitWhenMaxTotalIsMissing() throws Exception {
-        when(replenishmentService.orderNow(OWNER, null)).thenReturn(List.of(ORDER_ID));
+        when(replenishmentService.orderNow(OWNER, null, null)).thenReturn(List.of(ORDER_ID));
 
         mockMvc.perform(asOwner(post("/api/shopping/order"))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(null))))
+                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(null, null))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID));
+                .andExpect(jsonPath("$.newOrderIds[0]").value(ORDER_ID.toString()));
     }
 
     @Test
     public void testOrderNow_ReturnsBadRequestWhenMaxTotalIsTooLow() throws Exception {
         mockMvc.perform(asOwner(post("/api/shopping/order"))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(new BigDecimal("0.5")))))
+                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(new BigDecimal("0.5"), null))))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fields.maxTotal").value(ValidationConstants.Shopping.MIN_ORDER_TOTAL));
-        verify(replenishmentService, never()).orderNow(any(), any());
+        verify(replenishmentService, never()).orderNow(any(), any(), any());
     }
 
     @Test
     public void testOrderNow_ReturnsConflictWhenListIsEmpty() throws Exception {
-        when(replenishmentService.orderNow(OWNER, null))
+        when(replenishmentService.orderNow(OWNER, null, null))
                 .thenThrow(new NothingToOrderException(ExceptionMessages.Shopping.emptyList()));
 
         mockMvc.perform(asOwner(post("/api/shopping/order"))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(null))))
+                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(null, null))))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").value(ExceptionMessages.Shopping.emptyList()));
     }
 
     @Test
     public void testOrderNow_ReturnsForbiddenWhenNotOwner() throws Exception {
-        when(replenishmentService.orderNow(MEMBER, null))
+        when(replenishmentService.orderNow(MEMBER, null, null))
                 .thenThrow(new NotHouseholdOwnerException(ExceptionMessages.Auth.ownerOnly()));
 
         mockMvc.perform(asMember(post("/api/shopping/order"))
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
-                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(null))))
+                        .content(OBJECT_MAPPER.writeValueAsString(new OrderNowDTO(null, null))))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value(ExceptionMessages.Auth.ownerOnly()));
     }

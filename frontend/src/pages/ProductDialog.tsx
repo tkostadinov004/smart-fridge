@@ -4,12 +4,16 @@ import { useAction, useProducts } from "../api/queries";
 import type { Batch, FridgeChange, RefillMode, Stock } from "../api/types";
 import { Dialog } from "../ui/Dialog";
 import { Choices, Field, NumberInput } from "../ui/Field";
-import { amount, count, dateTime, day, parseNumber, stepFor, toInput } from "../ui/format";
+import { amount, count, dateTime, day, money, parseNumber, stepFor, toInput } from "../ui/format";
 
 type Tab = "take" | "batches" | "rule";
 
-export function ProductDialog({ item, owner, onClose }: { item: Stock; owner: boolean; onClose: () => void }) {
-  const [tab, setTab] = useState<Tab>(item.quantity > 0 ? "take" : "rule");
+export function ProductDialog({ item, owner, editRule = false, onClose }: {
+  item: Stock; owner: boolean; editRule?: boolean; onClose: () => void;
+}) {
+  const [tab, setTab] = useState<Tab>(owner && (editRule || item.quantity === 0) ? "rule" : "take");
+  const tabs: [Tab, string][] = [["take", "Take out"], ["batches", "Batches"]];
+  if (owner) tabs.push(["rule", "Change rule"]);
   return (
     <Dialog title={item.name} onClose={onClose}>
       <p className="dialog-lead">
@@ -17,8 +21,9 @@ export function ProductDialog({ item, owner, onClose }: { item: Stock; owner: bo
         {item.onOrder > 0 && `, ${amount(item.onOrder, item.unit)} on order`}
         {item.daysLeft !== null && item.quantity > 0 && `. Will last about ${count(item.daysLeft, "day", "days")}`}.
       </p>
+      <RuleSummary item={item} />
       <div className="tabs" role="tablist">
-        {([["take", "Take out"], ["batches", "Batches"], ["rule", "Restocking"]] as [Tab, string][]).map(([value, label]) => (
+        {tabs.map(([value, label]) => (
           <button key={value} type="button" role="tab" aria-selected={tab === value} onClick={() => setTab(value)}>{label}</button>
         ))}
       </div>
@@ -30,7 +35,7 @@ export function ProductDialog({ item, owner, onClose }: { item: Stock; owner: bo
           </ul>
         )
       )}
-      {tab === "rule" && (owner ? <RuleForm item={item} onClose={onClose} /> : <RuleText item={item} />)}
+      {tab === "rule" && <RuleForm item={item} onClose={onClose} />}
     </Dialog>
   );
 }
@@ -98,14 +103,28 @@ function BatchRow({ batch, unit }: { batch: Batch; unit: string }) {
   );
 }
 
-function RuleText({ item }: { item: Stock }) {
+function RuleSummary({ item }: { item: Stock }) {
   const rule = item.rule;
-  if (!rule || rule.minQuantity === 0) return <p>This product is not ordered automatically. The owner can set a minimum.</p>;
+  const snoozed = rule?.snoozedUntil && new Date(rule.snoozedUntil).getTime() > Date.now() ? rule.snoozedUntil : null;
   return (
-    <p>
-      When {amount(rule.minQuantity, item.unit)} or less is left, {rule.refillMode === "UP_TO"
-        ? `it is topped up to ${amount(rule.refillAmount, item.unit)}` : `${amount(rule.refillAmount, item.unit)} is added`}.
-    </p>
+    <section className="rule-summary">
+      <h3>Restocking rules</h3>
+      {!rule || rule.minQuantity === 0 ? <p>Not ordered automatically. The owner can set a minimum.</p> : (
+        <dl>
+          <div><dt>Order when there is</dt><dd>{amount(rule.minQuantity, item.unit)} or less</dd></div>
+          <div>
+            <dt>{rule.refillMode === "UP_TO" ? "Top up to" : "Add exactly"}</dt>
+            <dd>{amount(rule.refillAmount, item.unit)}</dd>
+          </div>
+          <div>
+            <dt>Highest price</dt>
+            <dd>{rule.maxUnitPrice === null ? "No limit" : `${money(rule.maxUnitPrice)} per ${item.unit}`}</dd>
+          </div>
+          <div><dt>Brands</dt><dd>{rule.brands.length === 0 ? "Any" : rule.brands.join(", ")}</dd></div>
+          {snoozed && <div><dt>Paused until</dt><dd>{dateTime(snoozed)}</dd></div>}
+        </dl>
+      )}
+    </section>
   );
 }
 
@@ -125,9 +144,13 @@ function RuleForm({ item, onClose }: { item: Stock; onClose: () => void }) {
       maxUnitPrice: maxPrice.trim() ? parseNumber(maxPrice) : null,
       brands: accepted,
     }),
-    { success: `Rule for “${item.name}” saved.` },
+    { success: `Rule for “${item.name}” saved.`, quiet: true },
   );
-  const valid = !Number.isNaN(parseNumber(minimum)) && !Number.isNaN(parseNumber(refill))
+  const automatic = parseNumber(minimum) > 0;
+  const refillError = automatic && mode === "UP_TO" && parseNumber(refill) <= parseNumber(minimum)
+    ? `Must be more than the minimum of ${amount(parseNumber(minimum), item.unit)}.`
+    : automatic && mode === "FIXED" && parseNumber(refill) === 0 ? "Enter how much to add with each order." : undefined;
+  const valid = !Number.isNaN(parseNumber(minimum)) && !Number.isNaN(parseNumber(refill)) && !refillError
     && (!maxPrice.trim() || parseNumber(maxPrice) > 0);
 
   function submit(event: FormEvent) {
@@ -150,13 +173,14 @@ function RuleForm({ item, onClose }: { item: Stock; onClose: () => void }) {
             <option value="FIXED">Add exactly</option>
           </select>
         </Field>
-        <Field label="Quantity"><NumberInput value={refill} onChange={setRefill} suffix={item.unit} /></Field>
+        <Field label="Quantity" error={refillError}><NumberInput value={refill} onChange={setRefill} suffix={item.unit} /></Field>
       </div>
       <Field label="Highest price (optional)" hint="More expensive offers will wait for your approval.">
         <NumberInput value={maxPrice} onChange={setMaxPrice} suffix={`€ per ${item.unit}`} />
       </Field>
       <Choices legend={accepted.length === 0 ? "Brands: any, the cheapest is chosen" : "The cheapest of the selected brands is chosen"}
         options={brands.map((brand) => ({ value: brand, label: brand }))} selected={accepted} onChange={setAccepted} />
+      {save.error && <p className="field-error" role="alert">{save.error.message}</p>}
       <div className="actions"><button className="button" disabled={!valid || save.isPending}>Save rule</button></div>
     </form>
   );

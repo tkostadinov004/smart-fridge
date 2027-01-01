@@ -32,6 +32,9 @@ export function timeLeft(iso: string): string {
   return minutes % 60 === 0 ? `in ${hours} h` : `in ${hours} h ${minutes % 60} min`;
 }
 
+/** The short code under which an order is shown: the last 8 characters of its id. */
+export const orderCode = (id: string) => id.slice(-8).toUpperCase();
+
 export const count = (value: number, one: string, many: string) => `${value} ${value === 1 ? one : many}`;
 
 export function parseNumber(text: string): number {

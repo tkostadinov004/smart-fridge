@@ -44,6 +44,7 @@ import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -78,7 +79,7 @@ public class PolicyServiceImpl implements PolicyService {
 
     @Transactional(readOnly = true)
     @Override
-    public PolicyDetailsDTO get(Long householdId) {
+    public PolicyDetailsDTO get(UUID householdId) {
         Policy policy = find(householdId);
         List<MerchantDetailsDTO> all = merchants.findAll().stream().map(MerchantDetailsDTO::from).toList();
         return PolicyDetailsDTO.from(policy, all);
@@ -87,7 +88,7 @@ public class PolicyServiceImpl implements PolicyService {
     @Override
     public void save(AuthUser user, SavePolicyDTO request) {
         Policy policy = change(user, request.password());
-        Set<Long> known = merchants.findAll().stream().map(Merchant::getId).collect(Collectors.toSet());
+        Set<UUID> known = merchants.findAll().stream().map(Merchant::getId).collect(Collectors.toSet());
         if (!known.containsAll(request.allowedMerchantIds())) {
             throw new InvalidRequestException(ExceptionMessages.Policy.unknownMerchant());
         }
@@ -169,7 +170,7 @@ public class PolicyServiceImpl implements PolicyService {
     }
 
     @Override
-    public void saveRule(AuthUser user, Long productId, SaveStockRuleDTO request) {
+    public void saveRule(AuthUser user, UUID productId, SaveStockRuleDTO request) {
         user.requireOwner();
         guard.lock(user.householdId());
         Product product = products.findVisibleById(user.householdId(), productId)
@@ -212,7 +213,7 @@ public class PolicyServiceImpl implements PolicyService {
         return find(user.householdId());
     }
 
-    private Policy find(Long householdId) {
+    private Policy find(UUID householdId) {
         return policies.findByHouseholdId(householdId).orElseThrow(() -> new PolicyNotFoundException(ExceptionMessages.Policy.policyNotFound()));
     }
 

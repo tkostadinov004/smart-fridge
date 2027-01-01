@@ -5,7 +5,7 @@ import { useAction, useMoney, usePolicy } from "../api/queries";
 import type { Money, PaymentType, Policy } from "../api/types";
 import { Dialog } from "../ui/Dialog";
 import { Field, Loaded, NumberInput } from "../ui/Field";
-import { dateTime, money, monthName, parseNumber } from "../ui/format";
+import { dateTime, money, monthName, orderCode, parseNumber } from "../ui/format";
 import { OPERATIONS, PAYMENT_TYPES } from "../ui/labels";
 
 export function MoneyPage({ owner }: { owner: boolean }) {
@@ -99,7 +99,7 @@ function Movements({ payments }: { payments: Money["payments"] }) {
             <li key={payment.id}>
               <span className="rows-main">
                 <strong>{OPERATIONS[payment.operation]}{!payment.succeeded && ", declined"}</strong>
-                <small>{payment.orderId && <><Link to={`/orders/${payment.orderId}`}>Order #{payment.orderId}</Link>, </>}{dateTime(payment.at)}</small>
+                <small>{payment.orderId && <><Link to={`/orders/${payment.orderId}`}>Order #{orderCode(payment.orderId)}</Link>, </>}{dateTime(payment.at)}</small>
               </span>
               <span className="rows-total">{money(payment.amount)}</span>
             </li>

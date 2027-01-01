@@ -5,6 +5,7 @@ import bg.sofia.uni.fmi.smartfridge.exception.order.InvalidOrderStateException;
 import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Service contract that drives orders from a stock change to payment.
@@ -16,7 +17,7 @@ public interface OrderFlowService {
      * @param householdId the id of the household
      * @return the ids of the created orders
      */
-    List<Long> checkStock(Long householdId);
+    List<UUID> checkStock(UUID householdId);
 
     /**
      * Approves and places an order. A declined payment or missing stock is recorded on the order.
@@ -26,19 +27,19 @@ public interface OrderFlowService {
      * @throws NotHouseholdOwnerException if the user is not the owner
      * @throws InvalidOrderStateException if the order has been cancelled
      */
-    void approve(AuthUser user, Long orderId);
+    void approve(AuthUser user, UUID orderId);
 
     /**
      * Places a scheduled order whose review time has passed.
      *
      * @param orderId the id of the order
      */
-    void placeScheduled(Long orderId);
+    void placeScheduled(UUID orderId);
 
     /**
      * Marks a paid order as sent by the merchant.
      *
      * @param orderId the id of the order
      */
-    void ship(Long orderId);
+    void ship(UUID orderId);
 }

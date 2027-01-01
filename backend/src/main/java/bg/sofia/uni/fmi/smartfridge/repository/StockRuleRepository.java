@@ -8,8 +8,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface StockRuleRepository extends JpaRepository<StockRule, Long> {
+public interface StockRuleRepository extends JpaRepository<StockRule, UUID> {
 
     /**
      * Returns all refill rules of a household, with their products.
@@ -18,7 +19,7 @@ public interface StockRuleRepository extends JpaRepository<StockRule, Long> {
      * @return a list of {@link StockRule}
      */
     @Query("select r from StockRule r join fetch r.product where r.householdId = :hid order by r.id")
-    List<StockRule> findByHousehold(@Param("hid") Long householdId);
+    List<StockRule> findByHousehold(@Param("hid") UUID householdId);
 
     /**
      * Finds the refill rule of a product in a household.
@@ -28,5 +29,5 @@ public interface StockRuleRepository extends JpaRepository<StockRule, Long> {
      * @return the rule, or an empty {@link Optional} if the product has none
      */
     @Query("select r from StockRule r join fetch r.product where r.householdId = :hid and r.product.id = :pid")
-    Optional<StockRule> findByProduct(@Param("hid") Long householdId, @Param("pid") Long productId);
+    Optional<StockRule> findByProduct(@Param("hid") UUID householdId, @Param("pid") UUID productId);
 }

@@ -26,7 +26,7 @@ export type OrderStatus =
 export type VesselShape = "CARTON" | "BOTTLE" | "JAR" | "TRAY" | "BAG" | "BOX";
 
 export interface Me {
-  id: number;
+  id: string;
   name: string;
   email: string;
   role: Role;
@@ -43,11 +43,11 @@ export interface Household {
   name: string;
   address: string;
   inviteCode: string | null;
-  members: { id: number; name: string; email: string; role: Role }[];
+  members: { id: string; name: string; email: string; role: Role }[];
 }
 
 export interface Product {
-  id: number;
+  id: string;
   name: string;
   category: Category;
   unit: string;
@@ -69,7 +69,7 @@ export interface StockRule {
 }
 
 export interface Batch {
-  id: number;
+  id: string;
   brand: string | null;
   quantity: number;
   addedAt: string;
@@ -77,7 +77,7 @@ export interface Batch {
 }
 
 export interface Stock {
-  productId: number;
+  productId: string;
   name: string;
   category: Category;
   unit: string;
@@ -93,11 +93,11 @@ export interface Stock {
 }
 
 export interface FridgeChange {
-  newOrderIds: number[];
+  newOrderIds: string[];
 }
 
 export interface FridgeEvent {
-  id: number;
+  id: string;
   product: string;
   unit: string;
   type: "ADDED" | "CONSUMED" | "REMOVED" | "DELIVERED" | "CORRECTED";
@@ -108,9 +108,10 @@ export interface FridgeEvent {
 }
 
 export interface OrderSummary {
-  id: number;
+  id: string;
   status: OrderStatus;
   origin: "AUTO" | "MANUAL";
+  createdBy: string | null;
   merchant: string;
   triggerNote: string;
   total: number;
@@ -123,8 +124,8 @@ export interface OrderSummary {
 }
 
 export interface OrderLine {
-  id: number;
-  productId: number;
+  id: string;
+  productId: string;
   product: string;
   unit: string;
   brand: string;
@@ -137,8 +138,8 @@ export interface OrderLine {
 }
 
 export interface Payment {
-  id: number;
-  orderId: number | null;
+  id: string;
+  orderId: string | null;
   operation: "TOP_UP" | "AUTHORIZE" | "CAPTURE" | "VOID" | "REFUND";
   method: PaymentType;
   amount: number;
@@ -167,7 +168,7 @@ export interface Order {
 
 export interface ShoppingList {
   low: {
-    productId: number;
+    productId: string;
     product: string;
     unit: string;
     quantity: number;
@@ -175,20 +176,21 @@ export interface ShoppingList {
     snoozedUntil: string | null;
   }[];
   items: {
-    id: number;
-    productId: number;
+    id: string;
+    productId: string;
     product: string;
     unit: string;
     quantity: number;
     status: "PROPOSED" | "ACCEPTED" | "ORDERED";
     addedBy: string;
     note: string | null;
-    orderId: number | null;
+    orderId: string | null;
   }[];
   quotes: {
-    merchantId: number;
+    merchantId: string;
     merchant: string;
     found: number;
+    available: { product: string; brand: string; cost: number }[];
     missing: string[];
     subtotal: number;
     fee: number;
@@ -197,14 +199,15 @@ export interface ShoppingList {
     minOrder: number;
     belowMinimum: boolean;
   }[];
+  recommendation: string | null;
 }
 
 export interface Recipe {
-  id: number;
+  id: string;
   name: string;
   instructions: string | null;
   ingredients: {
-    productId: number;
+    productId: string;
     product: string;
     unit: string;
     quantity: number;
@@ -214,9 +217,9 @@ export interface Recipe {
 }
 
 export interface Plan {
-  id: number;
-  recipeId: number | null;
-  productId: number | null;
+  id: string;
+  recipeId: string | null;
+  productId: string | null;
   title: string;
   quantity: number | null;
   unit: string | null;
@@ -225,7 +228,7 @@ export interface Plan {
 }
 
 export interface Merchant {
-  id: number;
+  id: string;
   name: string;
   deliveryFee: number;
   freeDeliveryFrom: number;
@@ -250,7 +253,7 @@ export interface Policy {
   mandateGivenAt: string | null;
   paymentType: PaymentType;
   cardLabel: string | null;
-  allowedMerchantIds: number[];
+  allowedMerchantIds: string[];
   allowedCategories: Category[];
   avoidedAllergens: Allergen[];
   merchants: Merchant[];
@@ -268,20 +271,20 @@ export interface Money {
 }
 
 export interface AppNotification {
-  id: number;
+  id: string;
   type: string;
   title: string;
   body: string;
-  orderId: number | null;
+  orderId: string | null;
   createdAt: string;
   read: boolean;
 }
 
 export interface AuditEntry {
-  id: number;
+  id: string;
   actor: string;
   action: string;
   detail: string;
-  orderId: number | null;
+  orderId: string | null;
   at: string;
 }

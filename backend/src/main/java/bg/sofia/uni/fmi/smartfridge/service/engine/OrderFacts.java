@@ -6,6 +6,7 @@ import bg.sofia.uni.fmi.smartfridge.model.product.Category;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The facts about an order that the {@link RuleEngine} checks.
@@ -19,7 +20,7 @@ import java.util.Set;
  * @param spentThisMonth the amount spent and held this month, without this order
  * @param previousTotals the totals of the latest placed orders
  */
-public record OrderFacts(boolean automatic, Long merchantId, String merchantName, BigDecimal total, List<Line> lines,
+public record OrderFacts(boolean automatic, UUID merchantId, String merchantName, BigDecimal total, List<Line> lines,
                          BigDecimal spentToday, BigDecimal spentThisMonth, List<BigDecimal> previousTotals) {
 
     /**

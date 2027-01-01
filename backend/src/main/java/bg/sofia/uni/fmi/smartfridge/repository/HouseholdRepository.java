@@ -10,8 +10,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface HouseholdRepository extends JpaRepository<Household, Long> {
+public interface HouseholdRepository extends JpaRepository<Household, UUID> {
 
     Optional<Household> findByInviteCode(String inviteCode);
 
@@ -23,7 +24,7 @@ public interface HouseholdRepository extends JpaRepository<Household, Long> {
      */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select h from Household h where h.id = :id")
-    Optional<Household> lockById(@Param("id") Long id);
+    Optional<Household> lockById(@Param("id") UUID id);
 
     /**
      * Returns the ids of all households.
@@ -31,5 +32,5 @@ public interface HouseholdRepository extends JpaRepository<Household, Long> {
      * @return a list of household ids
      */
     @Query("select h.id from Household h order by h.id")
-    List<Long> findAllIds();
+    List<UUID> findAllIds();
 }

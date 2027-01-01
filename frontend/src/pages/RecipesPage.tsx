@@ -106,13 +106,13 @@ function RecipeDialog({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
   const [name, setName] = useState(recipe?.name ?? "");
   const [instructions, setInstructions] = useState(recipe?.instructions ?? "");
   const [rows, setRows] = useState(() =>
-    recipe?.ingredients.map((item) => ({ key: item.productId, productId: String(item.productId), quantity: toInput(item.quantity) }))
+    recipe?.ingredients.map((item, index) => ({ key: index, productId: item.productId, quantity: toInput(item.quantity) }))
       ?? [{ key: 0, productId: "", quantity: "" }]);
   const save = useAction(() => {
     const body = {
       name,
       instructions: instructions || null,
-      ingredients: rows.map((row) => ({ productId: Number(row.productId), quantity: parseNumber(row.quantity) })),
+      ingredients: rows.map((row) => ({ productId: row.productId, quantity: parseNumber(row.quantity) })),
     };
     return recipe ? api.put(`/recipes/${recipe.id}`, body) : api.post("/recipes", body);
   }, { success: "Recipe saved." });
@@ -140,7 +140,7 @@ function RecipeDialog({ recipe, onClose }: { recipe: Recipe | null; onClose: () 
                 {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
               </select>
               <NumberInput aria-label={`Quantity ${index + 1}`} value={row.quantity} onChange={(quantity) => change(index, { quantity })}
-                suffix={products.find((product) => String(product.id) === row.productId)?.unit} />
+                suffix={products.find((product) => product.id === row.productId)?.unit} />
               <button type="button" className="link-button" disabled={rows.length === 1} onClick={() => setRows(rows.filter((_, i) => i !== index))}>Remove</button>
             </div>
           ))}
@@ -168,11 +168,11 @@ function PlanDialog({ recipe, onClose }: { recipe: Recipe | null; onClose: () =>
   const [productId, setProductId] = useState("");
   const [quantity, setQuantity] = useState("1");
   const [plannedFor, setPlannedFor] = useState(today());
-  const unit = stock.find((item) => String(item.productId) === productId)?.unit;
+  const unit = stock.find((item) => item.productId === productId)?.unit;
   const plan = useAction(
     () => api.post("/plans", recipe
       ? { recipeId: recipe.id, plannedFor }
-      : { productId: Number(productId), quantity: parseNumber(quantity), plannedFor }),
+      : { productId, quantity: parseNumber(quantity), plannedFor }),
     { success: "Planned. You will get a reminder on the day." },
   );
   const valid = plannedFor && (recipe || (productId && parseNumber(quantity) > 0));

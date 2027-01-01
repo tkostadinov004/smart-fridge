@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAudit, useEvents } from "../api/queries";
 import { Loaded } from "../ui/Field";
-import { amount, dateTime } from "../ui/format";
+import { amount, dateTime, orderCode } from "../ui/format";
 import { EVENTS } from "../ui/labels";
 
 export function HistoryPage() {
@@ -43,7 +43,7 @@ export function HistoryPage() {
                   <li key={entry.id}>
                     <span className="rows-main">
                       <span><strong>{entry.action}</strong>, {entry.actor}</span>
-                      <small>{entry.detail} {entry.orderId && entry.action !== "Draft merged" && <Link to={`/orders/${entry.orderId}`}>Order #{entry.orderId}</Link>}</small>
+                      <small>{entry.detail} {entry.orderId && entry.action !== "Draft merged" && <Link to={`/orders/${entry.orderId}`}>Order #{orderCode(entry.orderId)}</Link>}</small>
                     </span>
                     <time dateTime={entry.at}>{dateTime(entry.at)}</time>
                   </li>

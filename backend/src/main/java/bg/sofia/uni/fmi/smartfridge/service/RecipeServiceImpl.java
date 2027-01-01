@@ -39,6 +39,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -69,8 +70,8 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<RecipeDetailsDTO> list(Long householdId) {
-        Map<Long, BigDecimal> available = available(householdId);
+    public List<RecipeDetailsDTO> list(UUID householdId) {
+        Map<UUID, BigDecimal> available = available(householdId);
         return recipes.findByHouseholdIdOrderByName(householdId).stream().map(recipe -> {
             List<IngredientDetailsDTO> ingredients = recipe.getIngredients().stream()
                     .map(ingredient -> new IngredientDetailsDTO(ingredient.getProduct().getId(),
@@ -82,14 +83,14 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     @Override
-    public void save(AuthUser user, Long recipeId, SaveRecipeDTO request) {
+    public void save(AuthUser user, UUID recipeId, SaveRecipeDTO request) {
         guard.lock(user.householdId());
         Recipe recipe = recipeId == null ? new Recipe() : find(user, recipeId);
         recipe.setHouseholdId(user.householdId());
         recipe.setName(request.name().trim());
         recipe.setInstructions(request.instructions());
         recipe.getIngredients().clear();
-        Set<Long> seen = new HashSet<>();
+        Set<UUID> seen = new HashSet<>();
         for (IngredientDTO item : request.ingredients()) {
             Product product = product(user, item.productId());
             if (!seen.add(product.getId())) {
@@ -104,23 +105,23 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     @Override
-    public void delete(AuthUser user, Long recipeId) {
+    public void delete(AuthUser user, UUID recipeId) {
         guard.lock(user.householdId());
         Recipe recipe = find(user, recipeId);
         recipes.delete(recipe);
     }
 
     @Override
-    public void cook(AuthUser user, Long recipeId) {
+    public void cook(AuthUser user, UUID recipeId) {
         guard.lock(user.householdId());
         cook(user, find(user, recipeId));
     }
 
     @Override
-    public void addMissingToList(AuthUser user, Long recipeId) {
+    public void addMissingToList(AuthUser user, UUID recipeId) {
         guard.lock(user.householdId());
         Recipe recipe = find(user, recipeId);
-        Map<Long, BigDecimal> available = available(user.householdId());
+        Map<UUID, BigDecimal> available = available(user.householdId());
         for (RecipeIngredient ingredient : recipe.getIngredients()) {
             BigDecimal missing = ingredient.getQuantity()
                     .subtract(available.getOrDefault(ingredient.getProduct().getId(), BigDecimal.ZERO));
@@ -132,7 +133,7 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<PlanDetailsDTO> plans(Long householdId) {
+    public List<PlanDetailsDTO> plans(UUID householdId) {
         return plans.findByHouseholdIdAndStatusOrderByPlannedFor(householdId, PlanStatus.PLANNED).stream()
                 .map(PlanDetailsDTO::from).toList();
     }
@@ -160,7 +161,7 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     @Override
-    public void completePlan(AuthUser user, Long planId) {
+    public void completePlan(AuthUser user, UUID planId) {
         guard.lock(user.householdId());
         PlannedUse plan = findPlan(user, planId);
         if (plan.getStatus() != PlanStatus.PLANNED) {
@@ -175,7 +176,7 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     @Override
-    public void cancelPlan(AuthUser user, Long planId) {
+    public void cancelPlan(AuthUser user, UUID planId) {
         guard.lock(user.householdId());
         PlannedUse plan = findPlan(user, planId);
         if (plan.getStatus() == PlanStatus.PLANNED) {
@@ -184,7 +185,7 @@ public class RecipeServiceImpl implements RecipeService {
     }
 
     private void cook(AuthUser user, Recipe recipe) {
-        Map<Long, BigDecimal> available = available(user.householdId());
+        Map<UUID, BigDecimal> available = available(user.householdId());
         String missing = recipe.getIngredients().stream()
                 .filter(item -> available.getOrDefault(item.getProduct().getId(), BigDecimal.ZERO).compareTo(item.getQuantity()) < 0)
                 .map(item -> item.getProduct().getName()).collect(Collectors.joining(", "));
@@ -197,22 +198,22 @@ public class RecipeServiceImpl implements RecipeService {
         }
     }
 
-    private Map<Long, BigDecimal> available(Long householdId) {
+    private Map<UUID, BigDecimal> available(UUID householdId) {
         return stock.levels(householdId).stream()
                 .collect(Collectors.toMap(level -> level.product().getId(), StockLevel::quantity));
     }
 
-    private Product product(AuthUser user, Long productId) {
+    private Product product(AuthUser user, UUID productId) {
         return products.findVisibleById(user.householdId(), productId)
                 .orElseThrow(() -> new ProductNotFoundException(ExceptionMessages.Product.productNotFound()));
     }
 
-    private Recipe find(AuthUser user, Long recipeId) {
+    private Recipe find(AuthUser user, UUID recipeId) {
         return recipes.findByIdAndHouseholdId(recipeId, user.householdId())
                 .orElseThrow(() -> new RecipeNotFoundException(ExceptionMessages.Recipe.recipeNotFound()));
     }
 
-    private PlannedUse findPlan(AuthUser user, Long planId) {
+    private PlannedUse findPlan(AuthUser user, UUID planId) {
         return plans.findByIdAndHouseholdId(planId, user.householdId())
                 .orElseThrow(() -> new PlanNotFoundException(ExceptionMessages.Recipe.planNotFound()));
     }

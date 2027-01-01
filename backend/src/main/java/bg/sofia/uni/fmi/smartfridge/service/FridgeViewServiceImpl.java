@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -30,7 +31,7 @@ public class FridgeViewServiceImpl implements FridgeViewService {
     }
 
     @Override
-    public List<StockDetailsDTO> stock(Long householdId) {
+    public List<StockDetailsDTO> stock(UUID householdId) {
         return stock.levels(householdId).stream().map(level -> new StockDetailsDTO(level.product().getId(),
                 level.product().getName(), level.product().getCategory(), level.product().getUnit(),
                 level.product().getVessel(), level.quantity(), level.fullQuantity(), level.onOrder(), level.isLow(),
@@ -39,7 +40,7 @@ public class FridgeViewServiceImpl implements FridgeViewService {
     }
 
     @Override
-    public List<FridgeEventDTO> events(Long householdId) {
+    public List<FridgeEventDTO> events(UUID householdId) {
         return events.findSince(householdId, clock.instant().minus(Duration.ofDays(30))).stream().limit(200)
                 .map(FridgeEventDTO::from)
                 .toList();

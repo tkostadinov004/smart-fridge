@@ -9,6 +9,7 @@ import bg.sofia.uni.fmi.smartfridge.model.product.Product;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Service contract for changing what is in the fridge.
@@ -24,7 +25,7 @@ public interface FridgeService {
      * @param expiresOn the expiry date, or {@code null} to use the shelf life of the product
      * @throws ProductNotFoundException if the product is not visible to the household
      */
-    void add(AuthUser user, Long productId, BigDecimal quantity, String brand, LocalDate expiresOn);
+    void add(AuthUser user, UUID productId, BigDecimal quantity, String brand, LocalDate expiresOn);
 
     /**
      * Takes a quantity of a product out of the fridge, from the batches that expire first.
@@ -36,7 +37,7 @@ public interface FridgeService {
      * @param note       an optional note
      * @throws InsufficientFridgeStockException if the fridge has less than {@code quantity}
      */
-    void consume(AuthUser user, Long productId, BigDecimal quantity, boolean thrownAway, String note);
+    void consume(AuthUser user, UUID productId, BigDecimal quantity, boolean thrownAway, String note);
 
     /**
      * Corrects the quantity and the expiry date of a batch. A quantity of 0 removes the batch.
@@ -47,7 +48,7 @@ public interface FridgeService {
      * @param expiresOn the actual expiry date
      * @throws BatchNotFoundException if the batch does not belong to the household
      */
-    void correct(AuthUser user, Long itemId, BigDecimal quantity, LocalDate expiresOn);
+    void correct(AuthUser user, UUID itemId, BigDecimal quantity, LocalDate expiresOn);
 
     /**
      * Takes a quantity of a product out of the fridge and records it with the given event type. Must run inside a
@@ -60,7 +61,7 @@ public interface FridgeService {
      * @param note      an optional note
      * @throws InsufficientFridgeStockException if the fridge has less than {@code quantity}
      */
-    void take(AuthUser user, Long productId, BigDecimal quantity, EventType type, String note);
+    void take(AuthUser user, UUID productId, BigDecimal quantity, EventType type, String note);
 
     /**
      * Stores a new batch and records it with the given event type.
@@ -74,6 +75,6 @@ public interface FridgeService {
      * @param actor       who stored the batch
      * @param note        an optional note
      */
-    void store(Long householdId, Product product, BigDecimal quantity, String brand, LocalDate expiresOn,
+    void store(UUID householdId, Product product, BigDecimal quantity, String brand, LocalDate expiresOn,
                EventType type, String actor, String note);
 }

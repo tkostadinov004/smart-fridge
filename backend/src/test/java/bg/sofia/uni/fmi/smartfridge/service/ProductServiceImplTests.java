@@ -27,6 +27,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.butter;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
 import static bg.sofia.uni.fmi.smartfridge.TestData.offer;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -54,9 +55,9 @@ public class ProductServiceImplTests {
         Merchant shop = shop();
         when(products.findVisible(HOUSEHOLD_ID)).thenReturn(List.of(milk, butter));
         when(offers.findForProducts(List.of(MILK_ID, BUTTER_ID))).thenReturn(List.of(
-                offer(1L, shop, milk, "Zeta", "1", "2", 10),
-                offer(2L, shop, milk, "Alpha", "1", "2", 10),
-                offer(3L, shop, milk, "Alpha", "0.5", "1", 10)));
+                offer(uuid(1), shop, milk, "Zeta", "1", "2", 10),
+                offer(uuid(2), shop, milk, "Alpha", "1", "2", 10),
+                offer(uuid(3), shop, milk, "Alpha", "0.5", "1", 10)));
 
         List<ProductDetailsDTO> result = service.list(HOUSEHOLD_ID);
 

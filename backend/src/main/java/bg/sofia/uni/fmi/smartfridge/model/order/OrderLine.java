@@ -1,27 +1,28 @@
 package bg.sofia.uni.fmi.smartfridge.model.order;
 
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 import bg.sofia.uni.fmi.smartfridge.model.merchant.Offer;
 import bg.sofia.uni.fmi.smartfridge.model.product.Product;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.UUID;
 
 @Entity
 @Table(name = "order_line")
 public class OrderLine {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
     @JoinColumn(name = "order_id")
     @ManyToOne(fetch = FetchType.LAZY)
@@ -53,7 +54,7 @@ public class OrderLine {
         return packPrice.divide(packSize, 2, RoundingMode.HALF_UP);
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 

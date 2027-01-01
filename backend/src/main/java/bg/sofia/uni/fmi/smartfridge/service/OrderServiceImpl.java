@@ -14,7 +14,7 @@ import bg.sofia.uni.fmi.smartfridge.model.order.OrderLine;
 import bg.sofia.uni.fmi.smartfridge.model.order.OrderStatus;
 import bg.sofia.uni.fmi.smartfridge.model.order.PurchaseOrder;
 import bg.sofia.uni.fmi.smartfridge.model.policy.Policy;
-import bg.sofia.uni.fmi.smartfridge.model.shopping.ShoppingStatus;
+import bg.sofia.uni.fmi.smartfridge.model.shopping.ShoppingItem;
 import bg.sofia.uni.fmi.smartfridge.repository.PaymentRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.PolicyRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.PurchaseOrderRepository;
@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 @Service
 public class OrderServiceImpl implements OrderService {
@@ -65,13 +66,13 @@ public class OrderServiceImpl implements OrderService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<OrderSummaryDTO> list(Long householdId) {
+    public List<OrderSummaryDTO> list(UUID householdId) {
         return orders.findByHousehold(householdId).stream().map(OrderSummaryDTO::from).toList();
     }
 
     @Transactional(readOnly = true)
     @Override
-    public OrderDetailsDTO get(Long householdId, Long orderId) {
+    public OrderDetailsDTO get(UUID householdId, UUID orderId) {
         PurchaseOrder order = find(householdId, orderId);
         List<OrderLineDTO> lines = order.getLines().stream().map(OrderLineDTO::from).toList();
         List<OrderCheckDTO> checks = order.getChecks().stream()
@@ -86,7 +87,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Transactional
     @Override
-    public void edit(AuthUser user, Long orderId, Map<Long, Integer> packs) {
+    public void edit(AuthUser user, UUID orderId, Map<UUID, Integer> packs) {
         user.requireOwner();
         guard.lock(user.householdId());
         PurchaseOrder order = find(user.householdId(), orderId);
@@ -100,10 +101,7 @@ public class OrderServiceImpl implements OrderService {
                 executor.snooze(user.householdId(), line, 1);
                 shopping.findByOrderId(orderId).stream()
                         .filter(item -> item.getProduct().getId().equals(line.getProduct().getId()))
-                        .forEach(item -> {
-                            item.setStatus(ShoppingStatus.ACCEPTED);
-                            item.setOrderId(null);
-                        });
+                        .forEach(ShoppingItem::returnToList);
             } else {
                 line.setPacks(count);
             }
@@ -138,7 +136,7 @@ public class OrderServiceImpl implements OrderService {
                 "New total: " + TextUtils.money(order.getTotal()) + ".", orderId);
     }
 
-    private PurchaseOrder find(Long householdId, Long orderId) {
+    private PurchaseOrder find(UUID householdId, UUID orderId) {
         return orders.findByIdAndHouseholdId(orderId, householdId)
                 .orElseThrow(() -> new OrderNotFoundException(ExceptionMessages.Order.orderNotFound()));
     }

@@ -31,6 +31,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -54,24 +55,24 @@ public class StockServiceImpl implements StockService {
     }
 
     @Override
-    public List<StockLevel> levels(Long householdId) {
+    public List<StockLevel> levels(UUID householdId) {
         return levels(householdId, Set.of());
     }
 
     @Override
-    public List<StockLevel> levels(Long householdId, Collection<Long> ignoredOrderIds) {
-        Map<Long, Product> products = new TreeMap<>();
-        Map<Long, List<FridgeItem>> batches = new HashMap<>();
+    public List<StockLevel> levels(UUID householdId, Collection<UUID> ignoredOrderIds) {
+        Map<UUID, Product> products = new TreeMap<>();
+        Map<UUID, List<FridgeItem>> batches = new HashMap<>();
         for (FridgeItem item : items.findByHousehold(householdId)) {
             products.put(item.getProduct().getId(), item.getProduct());
             batches.computeIfAbsent(item.getProduct().getId(), id -> new ArrayList<>()).add(item);
         }
-        Map<Long, StockRule> ruleByProduct = new HashMap<>();
+        Map<UUID, StockRule> ruleByProduct = new HashMap<>();
         for (StockRule rule : rules.findByHousehold(householdId)) {
             products.put(rule.getProduct().getId(), rule.getProduct());
             ruleByProduct.put(rule.getProduct().getId(), rule);
         }
-        Map<Long, BigDecimal> onOrder = new HashMap<>();
+        Map<UUID, BigDecimal> onOrder = new HashMap<>();
         for (PurchaseOrder order : orders.findByStatuses(householdId, OrderStatus.OPEN)) {
             if (!ignoredOrderIds.contains(order.getId())) {
                 for (OrderLine line : order.getLines()) {
@@ -79,7 +80,7 @@ public class StockServiceImpl implements StockService {
                 }
             }
         }
-        Map<Long, BigDecimal> dailyUse = dailyUse(householdId);
+        Map<UUID, BigDecimal> dailyUse = dailyUse(householdId);
 
         List<StockLevel> result = new ArrayList<>();
         products.forEach((id, product) -> {
@@ -94,10 +95,10 @@ public class StockServiceImpl implements StockService {
         return result;
     }
 
-    private Map<Long, BigDecimal> dailyUse(Long householdId) {
+    private Map<UUID, BigDecimal> dailyUse(UUID householdId) {
         Instant now = clock.instant();
-        Map<Long, BigDecimal> used = new HashMap<>();
-        Map<Long, Instant> first = new HashMap<>();
+        Map<UUID, BigDecimal> used = new HashMap<>();
+        Map<UUID, Instant> first = new HashMap<>();
         for (FridgeEvent event : events.findSince(householdId, now.minus(Duration.ofDays(HISTORY_DAYS)))) {
             if (event.getType() == EventType.CONSUMED) {
                 used.merge(event.getProduct().getId(), event.getQuantity(), BigDecimal::add);

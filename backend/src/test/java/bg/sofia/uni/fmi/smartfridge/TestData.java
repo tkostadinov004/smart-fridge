@@ -27,6 +27,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.UUID;
 
 public class TestData {
     public static final ZoneId ZONE = ZoneId.of("Europe/Sofia");
@@ -34,22 +35,29 @@ public class TestData {
     public static final Clock CLOCK = Clock.fixed(NOW, ZONE);
     public static final LocalDate TODAY = LocalDate.now(CLOCK);
 
-    public static final Long HOUSEHOLD_ID = 10L;
-    public static final AuthUser OWNER = new AuthUser(1L, HOUSEHOLD_ID, "Owner", Role.OWNER);
-    public static final AuthUser MEMBER = new AuthUser(2L, HOUSEHOLD_ID, "Member", Role.MEMBER);
+    public static final UUID HOUSEHOLD_ID = uuid(10);
+    public static final AuthUser OWNER = new AuthUser(uuid(1), HOUSEHOLD_ID, "Owner", Role.OWNER);
+    public static final AuthUser MEMBER = new AuthUser(uuid(2), HOUSEHOLD_ID, "Member", Role.MEMBER);
     public static final String PASSWORD = "password";
 
-    public static final Long MILK_ID = 1L;
-    public static final Long BUTTER_ID = 2L;
-    public static final Long MERCHANT_ID = 1L;
-    public static final Long ORDER_ID = 100L;
+    public static final UUID MILK_ID = uuid(1);
+    public static final UUID BUTTER_ID = uuid(2);
+    public static final UUID MERCHANT_ID = uuid(1);
+    public static final UUID ORDER_ID = uuid(100);
 
-    public static <T> T withId(T entity, Long id) {
+    /**
+     * Returns a fixed id that ends with a number, so that ids stay readable in the tests.
+     */
+    public static UUID uuid(long number) {
+        return UUID.fromString("00000000-0000-7000-8000-%012d".formatted(number));
+    }
+
+    public static <T> T withId(T entity, UUID id) {
         ReflectionTestUtils.setField(entity, "id", id);
         return entity;
     }
 
-    public static Product product(Long id, String name, Category category, String unit, int shelfLifeDays) {
+    public static Product product(UUID id, String name, Category category, String unit, int shelfLifeDays) {
         Product product = new Product();
         product.setName(name);
         product.setCategory(category);
@@ -74,7 +82,7 @@ public class TestData {
         return withId(household, HOUSEHOLD_ID);
     }
 
-    public static AppUser appUser(Long id, String name, String email, Role role) {
+    public static AppUser appUser(UUID id, String name, String email, Role role) {
         AppUser user = new AppUser();
         user.setHouseholdId(HOUSEHOLD_ID);
         user.setDisplayName(name);
@@ -84,7 +92,7 @@ public class TestData {
         return withId(user, id);
     }
 
-    public static Merchant merchant(Long id, String name, String deliveryFee, String freeDeliveryFrom, String minOrder) {
+    public static Merchant merchant(UUID id, String name, String deliveryFee, String freeDeliveryFrom, String minOrder) {
         Merchant merchant = new Merchant();
         merchant.setName(name);
         merchant.setDeliveryFee(new BigDecimal(deliveryFee));
@@ -98,7 +106,7 @@ public class TestData {
         return merchant(MERCHANT_ID, "Shop", "3", "30", "5");
     }
 
-    public static Offer offer(Long id, Merchant merchant, Product product, String brand, String packSize, String price,
+    public static Offer offer(UUID id, Merchant merchant, Product product, String brand, String packSize, String price,
                               int stock) {
         Offer offer = new Offer();
         offer.setMerchant(merchant);
@@ -110,7 +118,7 @@ public class TestData {
         return withId(offer, id);
     }
 
-    public static FridgeItem fridgeItem(Long id, Product product, String quantity, LocalDate expiresOn) {
+    public static FridgeItem fridgeItem(UUID id, Product product, String quantity, LocalDate expiresOn) {
         FridgeItem item = new FridgeItem();
         item.setHouseholdId(HOUSEHOLD_ID);
         item.setProduct(product);
@@ -129,7 +137,7 @@ public class TestData {
         return rule;
     }
 
-    public static OrderLine orderLine(Long id, Offer offer, int packs) {
+    public static OrderLine orderLine(UUID id, Offer offer, int packs) {
         OrderLine line = new OrderLine();
         line.setOffer(offer);
         line.setProduct(offer.getProduct());
@@ -140,7 +148,7 @@ public class TestData {
         return withId(line, id);
     }
 
-    public static PurchaseOrder order(Long id, Merchant merchant, OrderStatus status, OrderLine... lines) {
+    public static PurchaseOrder order(UUID id, Merchant merchant, OrderStatus status, OrderLine... lines) {
         PurchaseOrder order = new PurchaseOrder();
         order.setHouseholdId(HOUSEHOLD_ID);
         order.setMerchant(merchant);

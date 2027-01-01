@@ -9,8 +9,9 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface FridgeItemRepository extends JpaRepository<FridgeItem, Long> {
+public interface FridgeItemRepository extends JpaRepository<FridgeItem, UUID> {
 
     /**
      * Returns all batches in the fridge of a household, with their products.
@@ -19,7 +20,7 @@ public interface FridgeItemRepository extends JpaRepository<FridgeItem, Long> {
      * @return a list of {@link FridgeItem}
      */
     @Query("select i from FridgeItem i join fetch i.product where i.householdId = :hid order by i.id")
-    List<FridgeItem> findByHousehold(@Param("hid") Long householdId);
+    List<FridgeItem> findByHousehold(@Param("hid") UUID householdId);
 
     /**
      * Returns the batches of a product in the fridge of a household.
@@ -29,9 +30,9 @@ public interface FridgeItemRepository extends JpaRepository<FridgeItem, Long> {
      * @return a list of {@link FridgeItem}
      */
     @Query("select i from FridgeItem i join fetch i.product where i.householdId = :hid and i.product.id = :pid order by i.id")
-    List<FridgeItem> findByProduct(@Param("hid") Long householdId, @Param("pid") Long productId);
+    List<FridgeItem> findByProduct(@Param("hid") UUID householdId, @Param("pid") UUID productId);
 
-    Optional<FridgeItem> findByIdAndHouseholdId(Long id, Long householdId);
+    Optional<FridgeItem> findByIdAndHouseholdId(UUID id, UUID householdId);
 
     /**
      * Returns the batches that expire on or before a date, the earliest first.
@@ -41,5 +42,5 @@ public interface FridgeItemRepository extends JpaRepository<FridgeItem, Long> {
      * @return a list of {@link FridgeItem}
      */
     @Query("select i from FridgeItem i join fetch i.product where i.householdId = :hid and i.expiresOn <= :until order by i.expiresOn")
-    List<FridgeItem> findExpiring(@Param("hid") Long householdId, @Param("until") LocalDate until);
+    List<FridgeItem> findExpiring(@Param("hid") UUID householdId, @Param("until") LocalDate until);
 }

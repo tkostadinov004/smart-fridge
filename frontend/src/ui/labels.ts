@@ -1,4 +1,4 @@
-import type { Allergen, AutonomyLevel, Category, FridgeEvent, OrderStatus, Payment, PaymentType } from "../api/types";
+import type { Allergen, AutonomyLevel, Category, FridgeEvent, OrderStatus, OrderSummary, Payment, PaymentType } from "../api/types";
 
 export const CATEGORIES: Record<Category, string> = {
   DAIRY: "Dairy",
@@ -33,6 +33,9 @@ export const LEVELS: Record<AutonomyLevel, { label: string; text: string }> = {
   SEMI_AUTO: { label: "Semi-automatic", text: "Small orders go out on their own; larger ones wait for you." },
   AUTONOMOUS: { label: "Autonomous", text: "Everything within the rules is paid for automatically." },
 };
+
+export const creatorLabel = (order: OrderSummary) =>
+  order.origin === "AUTO" ? "ordered automatically" : `ordered by ${order.createdBy ?? "a person"}`;
 
 export function statusLabel(status: OrderStatus, payment: PaymentType | null): string {
   switch (status) {

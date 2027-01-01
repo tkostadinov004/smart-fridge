@@ -30,6 +30,7 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
@@ -43,6 +44,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.orderLine;
 import static bg.sofia.uni.fmi.smartfridge.TestData.policy;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -80,7 +82,7 @@ public class OrderDecisionServiceImplTests {
         service = new OrderDecisionServiceImpl(engine, rules, orders, CLOCK);
         shop = shop();
         milk = milk();
-        order = order(ORDER_ID, shop, OrderStatus.AWAITING_APPROVAL, orderLine(1L, offer(1L, shop, milk, "A", "1", "2", 10), 2));
+        order = order(ORDER_ID, shop, OrderStatus.AWAITING_APPROVAL, orderLine(uuid(1), offer(uuid(1), shop, milk, "A", "1", "2", 10), 2));
         policy = policy();
     }
 
@@ -179,11 +181,11 @@ public class OrderDecisionServiceImplTests {
     void testDecide_PassesOrderFactsToRuleEngine() {
         StockRule rule = stockRule(milk, "1", RefillMode.UP_TO, "3");
         rule.setMaxUnitPrice(new BigDecimal("2.5"));
-        PurchaseOrder lastWeek = placed(40L, OrderStatus.DELIVERED, Duration.ofDays(3),
-                orderLine(3L, offer(3L, shop, butter(), "B", "1", "20", 10), 1));
+        PurchaseOrder lastWeek = placed(uuid(40), OrderStatus.DELIVERED, Duration.ofDays(3),
+                orderLine(uuid(3), offer(uuid(3), shop, butter(), "B", "1", "20", 10), 1));
         lastWeek.setChargedTotal(new BigDecimal("20"));
-        PurchaseOrder earlierToday = placed(50L, OrderStatus.PAID, Duration.ofHours(2),
-                orderLine(2L, offer(2L, shop, milk, "A", "1", "1.8", 10), 5));
+        PurchaseOrder earlierToday = placed(uuid(50), OrderStatus.PAID, Duration.ofHours(2),
+                orderLine(uuid(2), offer(uuid(2), shop, milk, "A", "1", "1.8", 10), 5));
         when(rules.findByHousehold(HOUSEHOLD_ID)).thenReturn(List.of(rule));
         when(orders.findPlacedSince(eq(HOUSEHOLD_ID), any(), eq(PLACED))).thenReturn(List.of(lastWeek, order, earlierToday));
         when(engine.check(any(), eq(policy))).thenReturn(List.of(PASSED));
@@ -211,11 +213,11 @@ public class OrderDecisionServiceImplTests {
 
     @Test
     void testSpentToday_SumsNetCostSinceStartOfDay() {
-        PurchaseOrder delivered = order(1L, shop, OrderStatus.DELIVERED);
+        PurchaseOrder delivered = order(uuid(1), shop, OrderStatus.DELIVERED);
         delivered.setTotal(new BigDecimal("10"));
         delivered.setChargedTotal(new BigDecimal("8"));
         delivered.setRefundedTotal(BigDecimal.ONE);
-        PurchaseOrder paid = order(2L, shop, OrderStatus.PAID);
+        PurchaseOrder paid = order(uuid(2), shop, OrderStatus.PAID);
         paid.setTotal(new BigDecimal("5"));
         when(orders.findPlacedSince(HOUSEHOLD_ID, START_OF_TODAY, PLACED)).thenReturn(List.of(delivered, paid));
 
@@ -224,7 +226,7 @@ public class OrderDecisionServiceImplTests {
 
     @Test
     void testSpentThisMonth_SumsNetCostSinceStartOfMonth() {
-        PurchaseOrder paid = order(2L, shop, OrderStatus.SHIPPED);
+        PurchaseOrder paid = order(uuid(2), shop, OrderStatus.SHIPPED);
         paid.setTotal(new BigDecimal("5"));
         when(orders.findPlacedSince(HOUSEHOLD_ID, START_OF_MONTH, PLACED)).thenReturn(List.of(paid));
 
@@ -237,7 +239,7 @@ public class OrderDecisionServiceImplTests {
         when(engine.check(any(), eq(policy))).thenReturn(List.of(results));
     }
 
-    private PurchaseOrder placed(Long id, OrderStatus status, Duration ago, OrderLine line) {
+    private PurchaseOrder placed(UUID id, OrderStatus status, Duration ago, OrderLine line) {
         PurchaseOrder placed = order(id, shop, status, line);
         placed.setPlacedAt(NOW.minus(ago));
         return placed;

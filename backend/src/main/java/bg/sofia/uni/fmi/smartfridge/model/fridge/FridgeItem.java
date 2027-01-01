@@ -1,28 +1,29 @@
 package bg.sofia.uni.fmi.smartfridge.model.fridge;
 
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 import bg.sofia.uni.fmi.smartfridge.model.product.Product;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "fridge_item")
 public class FridgeItem {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
-    private Long householdId;
+    private UUID householdId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Product product;
@@ -32,15 +33,15 @@ public class FridgeItem {
     private Instant addedAt;
     private LocalDate expiresOn;
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public Long getHouseholdId() {
+    public UUID getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(Long householdId) {
+    public void setHouseholdId(UUID householdId) {
         this.householdId = householdId;
     }
 

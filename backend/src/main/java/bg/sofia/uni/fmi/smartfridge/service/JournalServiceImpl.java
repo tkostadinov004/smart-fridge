@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
+import java.util.UUID;
 
 @Service
 @Transactional(propagation = Propagation.MANDATORY)
@@ -29,7 +30,7 @@ public class JournalServiceImpl implements JournalService {
     }
 
     @Override
-    public void audit(Long householdId, String actor, String action, String detail, Long orderId) {
+    public void audit(UUID householdId, String actor, String action, String detail, UUID orderId) {
         AuditEntry entry = new AuditEntry();
         entry.setHouseholdId(householdId);
         entry.setActor(actor);
@@ -41,18 +42,18 @@ public class JournalServiceImpl implements JournalService {
     }
 
     @Override
-    public void notify(Long householdId, NotificationType type, String title, String body, Long orderId) {
+    public void notify(UUID householdId, NotificationType type, String title, String body, UUID orderId) {
         save(householdId, type, title, body, orderId, null);
     }
 
     @Override
-    public void notifyOnce(Long householdId, NotificationType type, String title, String body, String key) {
+    public void notifyOnce(UUID householdId, NotificationType type, String title, String body, String key) {
         if (!notifications.existsByHouseholdIdAndDedupeKey(householdId, key)) {
             save(householdId, type, title, body, null, key);
         }
     }
 
-    private void save(Long householdId, NotificationType type, String title, String body, Long orderId, String key) {
+    private void save(UUID householdId, NotificationType type, String title, String body, UUID orderId, String key) {
         Notification notification = new Notification();
         notification.setHouseholdId(householdId);
         notification.setType(type);

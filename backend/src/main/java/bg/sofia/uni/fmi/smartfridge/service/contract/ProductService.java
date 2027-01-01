@@ -6,6 +6,7 @@ import bg.sofia.uni.fmi.smartfridge.exception.product.ProductAlreadyExistsExcept
 import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Service contract for the product catalog.
@@ -17,7 +18,7 @@ public interface ProductService {
      * @param householdId the id of the household
      * @return a list of {@link ProductDetailsDTO}
      */
-    List<ProductDetailsDTO> list(Long householdId);
+    List<ProductDetailsDTO> list(UUID householdId);
 
     /**
      * Adds a product that only the household sees.

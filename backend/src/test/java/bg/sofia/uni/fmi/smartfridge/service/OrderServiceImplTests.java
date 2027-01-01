@@ -50,6 +50,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.orderLine;
 import static bg.sofia.uni.fmi.smartfridge.TestData.policy;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -95,8 +96,8 @@ public class OrderServiceImplTests {
     @BeforeEach
     void setUp() {
         shop = shop();
-        milkLine = orderLine(1L, offer(1L, shop, milk(), "A", "1", "2", 10), 2);
-        butterLine = orderLine(2L, offer(2L, shop, butter(), "B", "1", "5", 10), 1);
+        milkLine = orderLine(uuid(1), offer(uuid(1), shop, milk(), "A", "1", "2", 10), 2);
+        butterLine = orderLine(uuid(2), offer(uuid(2), shop, butter(), "B", "1", "5", 10), 1);
         order = order(ORDER_ID, shop, OrderStatus.SCHEDULED, milkLine, butterLine);
         order.setReviewUntil(REVIEW_UNTIL);
     }
@@ -149,7 +150,7 @@ public class OrderServiceImplTests {
         order.setStatus(OrderStatus.PAID);
         when(orders.findByIdAndHouseholdId(ORDER_ID, HOUSEHOLD_ID)).thenReturn(Optional.of(order));
 
-        assertThatThrownBy(() -> service.edit(OWNER, ORDER_ID, Map.of(1L, 3)))
+        assertThatThrownBy(() -> service.edit(OWNER, ORDER_ID, Map.of(uuid(1), 3)))
                 .hasMessage(ExceptionMessages.Order.alreadyPaid())
                 .isExactlyInstanceOf(InvalidOrderStateException.class);
 
@@ -165,7 +166,7 @@ public class OrderServiceImplTests {
         when(orders.findByIdAndHouseholdId(ORDER_ID, HOUSEHOLD_ID)).thenReturn(Optional.of(order));
         when(shopping.findByOrderId(ORDER_ID)).thenReturn(List.of(listed));
 
-        assertThatThrownBy(() -> service.edit(OWNER, ORDER_ID, Map.of(1L, 0, 2L, 0)))
+        assertThatThrownBy(() -> service.edit(OWNER, ORDER_ID, Map.of(uuid(1), 0, uuid(2), 0)))
                 .hasMessage(ExceptionMessages.Order.emptyOrder())
                 .isExactlyInstanceOf(InvalidRequestException.class);
 
@@ -180,7 +181,7 @@ public class OrderServiceImplTests {
     void testEdit_ThrowsWhenBelowMerchantMinimum() {
         when(orders.findByIdAndHouseholdId(ORDER_ID, HOUSEHOLD_ID)).thenReturn(Optional.of(order));
 
-        assertThatThrownBy(() -> service.edit(OWNER, ORDER_ID, Map.of(2L, 0)))
+        assertThatThrownBy(() -> service.edit(OWNER, ORDER_ID, Map.of(uuid(2), 0)))
                 .hasMessage(ExceptionMessages.Order.belowMinimum("Shop", "5,00 €"))
                 .isExactlyInstanceOf(InvalidRequestException.class);
     }
@@ -197,7 +198,7 @@ public class OrderServiceImplTests {
             return null;
         }).when(decider).decide(order, policy);
 
-        service.edit(OWNER, ORDER_ID, Map.of(1L, 3));
+        service.edit(OWNER, ORDER_ID, Map.of(uuid(1), 3));
 
         assertEquals(3, milkLine.getPacks());
         assertEquals(1, butterLine.getPacks());
@@ -244,7 +245,7 @@ public class OrderServiceImplTests {
             return null;
         }).when(decider).decide(order, policy);
 
-        service.edit(OWNER, ORDER_ID, Map.of(1L, 20));
+        service.edit(OWNER, ORDER_ID, Map.of(uuid(1), 20));
 
         assertEquals(OrderStatus.AWAITING_APPROVAL, order.getStatus());
         assertNull(order.getReviewUntil());

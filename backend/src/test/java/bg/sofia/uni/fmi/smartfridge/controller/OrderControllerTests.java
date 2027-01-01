@@ -27,6 +27,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.MEMBER;
@@ -34,6 +35,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.ORDER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.order;
 import static bg.sofia.uni.fmi.smartfridge.TestData.shop;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
@@ -49,8 +51,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(controllers = {OrderController.class})
 public class OrderControllerTests extends BaseControllerTests {
-    private static final Long LINE_ID = 1L;
-    private static final String ORDER_URL = "/api/orders/%d".formatted(ORDER_ID);
+    private static final UUID LINE_ID = uuid(1);
+    private static final String ORDER_URL = "/api/orders/%s".formatted(ORDER_ID);
     private static final List<LinePacksDTO> LINES = List.of(new LinePacksDTO(LINE_ID, 2));
     private static final RefundOrderDTO REFUND_DTO = new RefundOrderDTO(LINES, "Broken", "refund-1");
 
@@ -73,12 +75,19 @@ public class OrderControllerTests extends BaseControllerTests {
     }
 
     @Test
+    public void testGetOrder_ReturnsBadRequestOnOldNumericId() throws Exception {
+        mockMvc.perform(asOwner(get("/api/orders/12")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(ExceptionMessages.unreadableRequest()));
+    }
+
+    @Test
     public void testGetAllOrders_ReturnsOk() throws Exception {
         when(orderService.list(HOUSEHOLD_ID)).thenReturn(List.of(summary(OrderStatus.SCHEDULED)));
 
         mockMvc.perform(asMember(get("/api/orders")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(ORDER_ID))
+                .andExpect(jsonPath("$[0].id").value(ORDER_ID.toString()))
                 .andExpect(jsonPath("$[0].status").value(OrderStatus.SCHEDULED.name()))
                 .andExpect(jsonPath("$[0].merchant").value("Shop"));
     }
@@ -94,7 +103,7 @@ public class OrderControllerTests extends BaseControllerTests {
 
         mockMvc.perform(asOwner(get(ORDER_URL)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.summary.id").value(ORDER_ID))
+                .andExpect(jsonPath("$.summary.id").value(ORDER_ID.toString()))
                 .andExpect(jsonPath("$.decisionNote").value("Decided."));
     }
 
@@ -116,7 +125,7 @@ public class OrderControllerTests extends BaseControllerTests {
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(new EditOrderDTO(LINES))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.summary.id").value(ORDER_ID));
+                .andExpect(jsonPath("$.summary.id").value(ORDER_ID.toString()));
 
         verify(orderService).edit(OWNER, ORDER_ID, Map.of(LINE_ID, 2));
     }

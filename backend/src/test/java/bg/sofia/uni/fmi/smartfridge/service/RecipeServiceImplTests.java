@@ -36,6 +36,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
@@ -44,6 +45,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
 import static bg.sofia.uni.fmi.smartfridge.TestData.product;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static bg.sofia.uni.fmi.smartfridge.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -64,9 +66,9 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class RecipeServiceImplTests {
-    private static final Long RECIPE_ID = 3L;
-    private static final Long PLAN_ID = 4L;
-    private static final Long EGGS_ID = 5L;
+    private static final UUID RECIPE_ID = uuid(3);
+    private static final UUID PLAN_ID = uuid(4);
+    private static final UUID EGGS_ID = uuid(5);
 
     @Mock
     private HouseholdGuard guard;

@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api/client";
-import { useAction, usePolicy } from "../api/queries";
-import type { Allergen, AutonomyLevel, Category, FridgeChange, GroupingMode, Policy } from "../api/types";
+import { useAction, usePolicy, useStock } from "../api/queries";
+import type { Allergen, AutonomyLevel, Category, FridgeChange, GroupingMode, Policy, Stock } from "../api/types";
 import { PasswordDialog } from "../ui/Dialog";
 import { Choices, Field, Loaded, NumberInput } from "../ui/Field";
-import { dateTime, day, daysUntil, money, parseNumber, toInput, today } from "../ui/format";
+import { amount, dateTime, day, daysUntil, money, parseNumber, toInput, today } from "../ui/format";
 import { ALLERGENS, CATEGORIES, LEVELS } from "../ui/labels";
+import { ProductDialog } from "./ProductDialog";
 
 export function RulesPage({ owner }: { owner: boolean }) {
   const policy = usePolicy();
@@ -14,7 +15,7 @@ export function RulesPage({ owner }: { owner: boolean }) {
       <header className="page-header">
         <div>
           <h1>Rules</h1>
-          <p>The system acts only within these limits. Per-product minimums are set from the fridge.</p>
+          <p>The system acts only within these limits. Select a product below to see its restocking rule.</p>
         </div>
       </header>
       <Loaded query={policy}>
@@ -22,6 +23,7 @@ export function RulesPage({ owner }: { owner: boolean }) {
           <div className="stack-wide">
             <Consent policy={data} owner={owner} />
             <Vacation policy={data} owner={owner} />
+            <ProductRules owner={owner} />
             <fieldset disabled={!owner} className="plain-fieldset"><PolicyForm policy={data} owner={owner} /></fieldset>
           </div>
         )}
@@ -80,6 +82,49 @@ function Vacation({ policy, owner }: { policy: Policy; owner: boolean }) {
       ) : <p>Not active.</p>}
     </section>
   );
+}
+
+function ProductRules({ owner }: { owner: boolean }) {
+  const stock = useStock();
+  const [openId, setOpenId] = useState<string | null>(null);
+  const opened = stock.data?.find((item) => item.productId === openId);
+  return (
+    <section className="panel">
+      <h2>Restocking rules by product</h2>
+      <Loaded query={stock}>
+        {(items) => items.length === 0 ? <p>No products yet. Add one from the fridge first.</p> : (
+          <ul className="rows rows-scroll">
+            {sortedByRule(items).map((item) => (
+              <li key={item.productId}>
+                <button type="button" className="rows-button" onClick={() => setOpenId(item.productId)}>
+                  <strong>{item.name}</strong>
+                  <small>{ruleText(item)}</small>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Loaded>
+      {opened && <ProductDialog item={opened} owner={owner} editRule onClose={() => setOpenId(null)} />}
+    </section>
+  );
+}
+
+const isAutomatic = (item: Stock) => item.rule !== null && item.rule.minQuantity > 0;
+
+function sortedByRule(items: Stock[]): Stock[] {
+  return [...items].sort((a, b) => Number(isAutomatic(b)) - Number(isAutomatic(a)) || a.name.localeCompare(b.name));
+}
+
+function ruleText({ rule, unit }: Stock): string {
+  if (!rule || rule.minQuantity === 0) return "Not ordered automatically";
+  const snoozed = rule.snoozedUntil && new Date(rule.snoozedUntil).getTime() > Date.now();
+  return [
+    `At ${amount(rule.minQuantity, unit)} or less, ${rule.refillMode === "UP_TO" ? "top up to" : "add exactly"} ${amount(rule.refillAmount, unit)}`,
+    rule.maxUnitPrice !== null && `Up to ${money(rule.maxUnitPrice)} per ${unit}`,
+    rule.brands.length > 0 && `Brands: ${rule.brands.join(", ")}`,
+    snoozed && `Paused until ${dateTime(rule.snoozedUntil!)}`,
+  ].filter(Boolean).join(" · ");
 }
 
 const WINDOWS = [

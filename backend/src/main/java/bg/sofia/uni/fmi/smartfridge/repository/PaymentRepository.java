@@ -6,12 +6,13 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface PaymentRepository extends JpaRepository<Payment, Long> {
+public interface PaymentRepository extends JpaRepository<Payment, UUID> {
 
     Optional<Payment> findByIdempotencyKey(String idempotencyKey);
 
-    List<Payment> findByOrderIdOrderById(Long orderId);
+    List<Payment> findByOrderIdOrderById(UUID orderId);
 
-    List<Payment> findTop100ByHouseholdIdOrderByIdDesc(Long householdId);
+    List<Payment> findTop100ByHouseholdIdOrderByIdDesc(UUID householdId);
 }

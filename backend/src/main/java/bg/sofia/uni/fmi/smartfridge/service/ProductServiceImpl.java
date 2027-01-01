@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeSet;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 @Service
@@ -32,9 +33,9 @@ public class ProductServiceImpl implements ProductService {
 
     @Transactional(readOnly = true)
     @Override
-    public List<ProductDetailsDTO> list(Long householdId) {
+    public List<ProductDetailsDTO> list(UUID householdId) {
         List<Product> visible = products.findVisible(householdId);
-        Map<Long, List<Offer>> byProduct = offers.findForProducts(visible.stream().map(Product::getId).toList()).stream()
+        Map<UUID, List<Offer>> byProduct = offers.findForProducts(visible.stream().map(Product::getId).toList()).stream()
                 .collect(Collectors.groupingBy(offer -> offer.getProduct().getId()));
         return visible.stream().map(product -> view(product, byProduct.getOrDefault(product.getId(), List.of()))).toList();
     }

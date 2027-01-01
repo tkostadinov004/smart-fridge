@@ -32,6 +32,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
 import static bg.sofia.uni.fmi.smartfridge.TestData.fridgeItem;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -118,7 +119,7 @@ public class FridgeServiceImplTests {
 
     @Test
     void testConsume_ThrowsWhenFridgeHasNotEnough() {
-        when(items.findByProduct(HOUSEHOLD_ID, MILK_ID)).thenReturn(List.of(fridgeItem(1L, milk(), "1", TODAY)));
+        when(items.findByProduct(HOUSEHOLD_ID, MILK_ID)).thenReturn(List.of(fridgeItem(uuid(1), milk(), "1", TODAY)));
 
         assertThatThrownBy(() -> service.consume(OWNER, MILK_ID, new BigDecimal("2"), false, null))
                 .hasMessage(ExceptionMessages.Fridge.notEnough("1 l", "Milk"))
@@ -131,9 +132,9 @@ public class FridgeServiceImplTests {
     @Test
     void testConsume_TakesFromEarliestExpiringBatchesFirst() {
         Product milk = milk();
-        FridgeItem late = fridgeItem(1L, milk, "1", TODAY.plusDays(5));
-        FridgeItem early = fridgeItem(2L, milk, "1", TODAY.plusDays(1));
-        FridgeItem noExpiry = fridgeItem(3L, milk, "1", null);
+        FridgeItem late = fridgeItem(uuid(1), milk, "1", TODAY.plusDays(5));
+        FridgeItem early = fridgeItem(uuid(2), milk, "1", TODAY.plusDays(1));
+        FridgeItem noExpiry = fridgeItem(uuid(3), milk, "1", null);
         when(items.findByProduct(HOUSEHOLD_ID, MILK_ID)).thenReturn(List.of(late, noExpiry, early));
 
         service.consume(OWNER, MILK_ID, new BigDecimal("1.5"), false, "breakfast");
@@ -152,7 +153,7 @@ public class FridgeServiceImplTests {
 
     @Test
     void testConsume_RecordsThrownAwayProductAsRemoved() {
-        when(items.findByProduct(HOUSEHOLD_ID, MILK_ID)).thenReturn(List.of(fridgeItem(1L, milk(), "1", TODAY)));
+        when(items.findByProduct(HOUSEHOLD_ID, MILK_ID)).thenReturn(List.of(fridgeItem(uuid(1), milk(), "1", TODAY)));
 
         service.consume(OWNER, MILK_ID, BigDecimal.ONE, true, null);
 
@@ -161,19 +162,19 @@ public class FridgeServiceImplTests {
 
     @Test
     void testCorrect_ThrowsOnUnknownBatch() {
-        when(items.findByIdAndHouseholdId(5L, HOUSEHOLD_ID)).thenReturn(Optional.empty());
+        when(items.findByIdAndHouseholdId(uuid(5), HOUSEHOLD_ID)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> service.correct(OWNER, 5L, BigDecimal.ONE, TODAY))
+        assertThatThrownBy(() -> service.correct(OWNER, uuid(5), BigDecimal.ONE, TODAY))
                 .hasMessage(ExceptionMessages.Fridge.batchNotFound())
                 .isExactlyInstanceOf(BatchNotFoundException.class);
     }
 
     @Test
     void testCorrect_RemovesBatchWhenQuantityIsZero() {
-        FridgeItem item = fridgeItem(5L, milk(), "2", TODAY);
-        when(items.findByIdAndHouseholdId(5L, HOUSEHOLD_ID)).thenReturn(Optional.of(item));
+        FridgeItem item = fridgeItem(uuid(5), milk(), "2", TODAY);
+        when(items.findByIdAndHouseholdId(uuid(5), HOUSEHOLD_ID)).thenReturn(Optional.of(item));
 
-        service.correct(OWNER, 5L, BigDecimal.ZERO, TODAY);
+        service.correct(OWNER, uuid(5), BigDecimal.ZERO, TODAY);
 
         verify(items, times(1)).delete(item);
         FridgeEvent event = savedEvent();
@@ -183,10 +184,10 @@ public class FridgeServiceImplTests {
 
     @Test
     void testCorrect_UpdatesBatch() {
-        FridgeItem item = fridgeItem(5L, milk(), "2", TODAY);
-        when(items.findByIdAndHouseholdId(5L, HOUSEHOLD_ID)).thenReturn(Optional.of(item));
+        FridgeItem item = fridgeItem(uuid(5), milk(), "2", TODAY);
+        when(items.findByIdAndHouseholdId(uuid(5), HOUSEHOLD_ID)).thenReturn(Optional.of(item));
 
-        service.correct(OWNER, 5L, new BigDecimal("1.5"), TODAY.plusDays(3));
+        service.correct(OWNER, uuid(5), new BigDecimal("1.5"), TODAY.plusDays(3));
 
         verify(items, never()).delete(any());
         assertThat(item.getQuantity()).isEqualByComparingTo("1.5");

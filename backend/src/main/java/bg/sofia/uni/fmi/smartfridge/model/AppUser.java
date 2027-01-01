@@ -1,26 +1,27 @@
 package bg.sofia.uni.fmi.smartfridge.model;
 
 import bg.sofia.uni.fmi.smartfridge.model.auth.Role;
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Entity
 @Table(name = "app_user")
 public class AppUser {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
-    private Long householdId;
+    private UUID householdId;
     private String email;
     private String passwordHash;
     private String displayName;
@@ -30,15 +31,15 @@ public class AppUser {
 
     private Instant createdAt;
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public Long getHouseholdId() {
+    public UUID getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(Long householdId) {
+    public void setHouseholdId(UUID householdId) {
         this.householdId = householdId;
     }
 

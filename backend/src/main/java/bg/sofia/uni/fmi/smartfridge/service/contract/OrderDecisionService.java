@@ -5,6 +5,7 @@ import bg.sofia.uni.fmi.smartfridge.model.order.PurchaseOrder;
 import bg.sofia.uni.fmi.smartfridge.model.policy.Policy;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * Service contract for deciding whether an order may proceed without approval.
@@ -25,7 +26,7 @@ public interface OrderDecisionService {
      * @param householdId the id of the household
      * @return the amount
      */
-    BigDecimal spentToday(Long householdId);
+    BigDecimal spentToday(UUID householdId);
 
     /**
      * Returns the amount spent and held this month.
@@ -33,7 +34,7 @@ public interface OrderDecisionService {
      * @param householdId the id of the household
      * @return the amount
      */
-    BigDecimal spentThisMonth(Long householdId);
+    BigDecimal spentThisMonth(UUID householdId);
 
     /**
      * Returns what an order costs the household: the charged total of a delivered order, otherwise the held total,

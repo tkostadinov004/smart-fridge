@@ -24,6 +24,7 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 @Transactional
@@ -45,7 +46,7 @@ public class FridgeServiceImpl implements FridgeService {
     }
 
     @Override
-    public void add(AuthUser user, Long productId, BigDecimal quantity, String brand, LocalDate expiresOn) {
+    public void add(AuthUser user, UUID productId, BigDecimal quantity, String brand, LocalDate expiresOn) {
         guard.lock(user.householdId());
         Product product = products.findVisibleById(user.householdId(), productId)
                 .orElseThrow(() -> new ProductNotFoundException(ExceptionMessages.Product.productNotFound()));
@@ -53,13 +54,13 @@ public class FridgeServiceImpl implements FridgeService {
     }
 
     @Override
-    public void consume(AuthUser user, Long productId, BigDecimal quantity, boolean thrownAway, String note) {
+    public void consume(AuthUser user, UUID productId, BigDecimal quantity, boolean thrownAway, String note) {
         guard.lock(user.householdId());
         take(user, productId, quantity, thrownAway ? EventType.REMOVED : EventType.CONSUMED, note);
     }
 
     @Override
-    public void correct(AuthUser user, Long itemId, BigDecimal quantity, LocalDate expiresOn) {
+    public void correct(AuthUser user, UUID itemId, BigDecimal quantity, LocalDate expiresOn) {
         guard.lock(user.householdId());
         FridgeItem item = items.findByIdAndHouseholdId(itemId, user.householdId())
                 .orElseThrow(() -> new BatchNotFoundException(ExceptionMessages.Fridge.batchNotFound()));
@@ -74,7 +75,7 @@ public class FridgeServiceImpl implements FridgeService {
     }
 
     @Override
-    public void take(AuthUser user, Long productId, BigDecimal quantity, EventType type, String note) {
+    public void take(AuthUser user, UUID productId, BigDecimal quantity, EventType type, String note) {
         List<FridgeItem> batches = items.findByProduct(user.householdId(), productId).stream()
                 .sorted(Comparator.comparing(FridgeItem::getExpiresOn, Comparator.nullsLast(Comparator.naturalOrder())))
                 .toList();
@@ -104,7 +105,7 @@ public class FridgeServiceImpl implements FridgeService {
     }
 
     @Override
-    public void store(Long householdId, Product product, BigDecimal quantity, String brand, LocalDate expiresOn,
+    public void store(UUID householdId, Product product, BigDecimal quantity, String brand, LocalDate expiresOn,
                       EventType type, String actor, String note) {
         FridgeItem item = new FridgeItem();
         item.setHouseholdId(householdId);
@@ -117,7 +118,7 @@ public class FridgeServiceImpl implements FridgeService {
         record(householdId, product, type, quantity, actor, note);
     }
 
-    private void record(Long householdId, Product product, EventType type, BigDecimal quantity, String actor, String note) {
+    private void record(UUID householdId, Product product, EventType type, BigDecimal quantity, String actor, String note) {
         FridgeEvent event = new FridgeEvent();
         event.setHouseholdId(householdId);
         event.setProduct(product);

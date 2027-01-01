@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.UUID;
 
 @Service
 public class PaymentServiceImpl implements PaymentService {
@@ -143,7 +144,7 @@ public class PaymentServiceImpl implements PaymentService {
         payments.save(payment);
     }
 
-    private Wallet wallet(Long householdId) {
+    private Wallet wallet(UUID householdId) {
         return wallets.findByHouseholdId(householdId).orElseThrow(() -> new WalletNotFoundException(ExceptionMessages.Payment.walletNotFound()));
     }
 
@@ -155,12 +156,12 @@ public class PaymentServiceImpl implements PaymentService {
         record(order.getHouseholdId(), order.getId(), operation, order.getPaymentType(), amount, key, order.getPaymentRef());
     }
 
-    private void record(Long householdId, Long orderId, PaymentOperation operation, PaymentType method,
+    private void record(UUID householdId, UUID orderId, PaymentOperation operation, PaymentType method,
                         BigDecimal amount, String key, String reference) {
         payments.save(payment(householdId, orderId, operation, method, amount, key, reference));
     }
 
-    private Payment payment(Long householdId, Long orderId, PaymentOperation operation, PaymentType method,
+    private Payment payment(UUID householdId, UUID orderId, PaymentOperation operation, PaymentType method,
                             BigDecimal amount, String key, String reference) {
         Payment payment = new Payment();
         payment.setHouseholdId(householdId);

@@ -7,10 +7,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface PlannedUseRepository extends JpaRepository<PlannedUse, Long> {
+public interface PlannedUseRepository extends JpaRepository<PlannedUse, UUID> {
 
-    List<PlannedUse> findByHouseholdIdAndStatusOrderByPlannedFor(Long householdId, PlanStatus status);
+    List<PlannedUse> findByHouseholdIdAndStatusOrderByPlannedFor(UUID householdId, PlanStatus status);
 
-    Optional<PlannedUse> findByIdAndHouseholdId(Long id, Long householdId);
+    Optional<PlannedUse> findByIdAndHouseholdId(UUID id, UUID householdId);
 }

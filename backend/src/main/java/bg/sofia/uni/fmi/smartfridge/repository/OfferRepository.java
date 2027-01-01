@@ -9,8 +9,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.UUID;
 
-public interface OfferRepository extends JpaRepository<Offer, Long> {
+public interface OfferRepository extends JpaRepository<Offer, UUID> {
 
     /**
      * Returns the offers of all merchants for some products, with their merchants and products.
@@ -19,7 +20,7 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
      * @return a list of {@link Offer}
      */
     @Query("select o from Offer o join fetch o.merchant join fetch o.product where o.product.id in :productIds order by o.id")
-    List<Offer> findForProducts(@Param("productIds") Collection<Long> productIds);
+    List<Offer> findForProducts(@Param("productIds") Collection<UUID> productIds);
 
     /**
      * Reserves packs of an offer if the merchant has enough of them.
@@ -30,7 +31,7 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
      */
     @Modifying
     @Query("update Offer o set o.stock = o.stock - :packs where o.id = :id and o.stock >= :packs")
-    int takeStock(@Param("id") Long id, @Param("packs") int packs);
+    int takeStock(@Param("id") UUID id, @Param("packs") int packs);
 
     /**
      * Returns reserved packs to the stock of an offer.
@@ -41,5 +42,5 @@ public interface OfferRepository extends JpaRepository<Offer, Long> {
      */
     @Modifying
     @Query("update Offer o set o.stock = o.stock + :packs where o.id = :id")
-    int returnStock(@Param("id") Long id, @Param("packs") int packs);
+    int returnStock(@Param("id") UUID id, @Param("packs") int packs);
 }

@@ -1,5 +1,6 @@
 package bg.sofia.uni.fmi.smartfridge.model.order;
 
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 import bg.sofia.uni.fmi.smartfridge.model.merchant.Merchant;
 import bg.sofia.uni.fmi.smartfridge.model.payment.PaymentType;
 
@@ -8,28 +9,28 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "purchase_order")
 public class PurchaseOrder {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
-    private Long householdId;
+    private UUID householdId;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Merchant merchant;
@@ -56,6 +57,7 @@ public class PurchaseOrder {
     private String paymentRef;
     private int paymentAttempts;
     private String receiptNumber;
+    private String createdBy;
     private String approvedBy;
     private Instant createdAt;
     private Instant reviewUntil;
@@ -82,15 +84,15 @@ public class PurchaseOrder {
         checks.add(check);
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public Long getHouseholdId() {
+    public UUID getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(Long householdId) {
+    public void setHouseholdId(UUID householdId) {
         this.householdId = householdId;
     }
 
@@ -220,6 +222,19 @@ public class PurchaseOrder {
 
     public void setReceiptNumber(String receiptNumber) {
         this.receiptNumber = receiptNumber;
+    }
+
+    /**
+     * Returns the name of the person who created the order.
+     *
+     * @return the name, or {@code null} if the order was created automatically
+     */
+    public String getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(String createdBy) {
+        this.createdBy = createdBy;
     }
 
     public String getApprovedBy() {

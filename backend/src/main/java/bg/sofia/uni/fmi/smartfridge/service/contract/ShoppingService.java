@@ -9,18 +9,20 @@ import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 import bg.sofia.uni.fmi.smartfridge.model.product.Product;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 /**
  * Service contract for the shopping list.
  */
 public interface ShoppingService {
     /**
-     * Returns the low products, the shopping list and the merchant comparison.
+     * Returns the low products, the shopping list and the merchant comparison. The comparison covers what the user
+     * would order now.
      *
-     * @param householdId the id of the household
+     * @param user the logged-in user
      * @return {@link ShoppingListDTO}
      */
-    ShoppingListDTO get(Long householdId);
+    ShoppingListDTO get(AuthUser user);
 
     /**
      * Adds a product to the shopping list.
@@ -31,7 +33,7 @@ public interface ShoppingService {
      * @param note      an optional note
      * @throws ProductNotFoundException if the product is not visible to the household
      */
-    void add(AuthUser user, Long productId, BigDecimal quantity, String note);
+    void add(AuthUser user, UUID productId, BigDecimal quantity, String note);
 
     /**
      * Adds a product to the shopping list. Items from the owner are accepted, items from members are suggestions.
@@ -51,7 +53,7 @@ public interface ShoppingService {
      * @throws NotHouseholdOwnerException    if the user is not the owner
      * @throws ShoppingItemNotFoundException if the item does not belong to the household
      */
-    void accept(AuthUser user, Long itemId);
+    void accept(AuthUser user, UUID itemId);
 
     /**
      * Removes an item. Members can only remove suggestions.
@@ -62,5 +64,5 @@ public interface ShoppingService {
      * @throws ShoppingItemAlreadyOrderedException if the item is already in an order
      * @throws NotHouseholdOwnerException          if a member removes an accepted item
      */
-    void remove(AuthUser user, Long itemId);
+    void remove(AuthUser user, UUID itemId);
 }

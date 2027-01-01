@@ -3,24 +3,26 @@ package bg.sofia.uni.fmi.smartfridge.model.payment;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
+
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 
 @Entity
 @Table(name = "payment")
 public class Payment {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
-    private Long householdId;
-    private Long orderId;
+    private UUID householdId;
+    private UUID orderId;
 
     @Enumerated(EnumType.STRING)
     private PaymentOperation operation;
@@ -35,23 +37,23 @@ public class Payment {
     private String message;
     private Instant occurredAt;
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public Long getHouseholdId() {
+    public UUID getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(Long householdId) {
+    public void setHouseholdId(UUID householdId) {
         this.householdId = householdId;
     }
 
-    public Long getOrderId() {
+    public UUID getOrderId() {
         return orderId;
     }
 
-    public void setOrderId(Long orderId) {
+    public void setOrderId(UUID orderId) {
         this.orderId = orderId;
     }
 

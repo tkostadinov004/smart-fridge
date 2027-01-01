@@ -6,10 +6,11 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface RecipeRepository extends JpaRepository<Recipe, Long> {
+public interface RecipeRepository extends JpaRepository<Recipe, UUID> {
 
-    List<Recipe> findByHouseholdIdOrderByName(Long householdId);
+    List<Recipe> findByHouseholdIdOrderByName(UUID householdId);
 
-    Optional<Recipe> findByIdAndHouseholdId(Long id, Long householdId);
+    Optional<Recipe> findByIdAndHouseholdId(UUID id, UUID householdId);
 }

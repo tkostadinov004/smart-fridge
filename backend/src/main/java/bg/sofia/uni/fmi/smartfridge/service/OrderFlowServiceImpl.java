@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class OrderFlowServiceImpl implements OrderFlowService {
@@ -32,32 +33,32 @@ public class OrderFlowServiceImpl implements OrderFlowService {
     }
 
     @Override
-    public List<Long> checkStock(Long householdId) {
-        List<Long> created = replenishment.evaluate(householdId);
+    public List<UUID> checkStock(UUID householdId) {
+        List<UUID> created = replenishment.evaluate(householdId);
         if (!created.isEmpty()) {
-            List<Long> due = orders.findDueIds(OrderStatus.SCHEDULED, clock.instant());
+            List<UUID> due = orders.findDueIds(OrderStatus.SCHEDULED, clock.instant());
             created.stream().filter(due::contains).forEach(id -> place(householdId, id, Constants.SYSTEM_ACTOR, true));
         }
         return created;
     }
 
     @Override
-    public void approve(AuthUser user, Long orderId) {
+    public void approve(AuthUser user, UUID orderId) {
         user.requireOwner();
         place(user.householdId(), orderId, user.name(), false);
     }
 
     @Override
-    public void placeScheduled(Long orderId) {
+    public void placeScheduled(UUID orderId) {
         place(householdOf(orderId), orderId, Constants.SYSTEM_ACTOR, true);
     }
 
     @Override
-    public void ship(Long orderId) {
+    public void ship(UUID orderId) {
         executor.ship(householdOf(orderId), orderId);
     }
 
-    private void place(Long householdId, Long orderId, String actor, boolean automatic) {
+    private void place(UUID householdId, UUID orderId, String actor, boolean automatic) {
         try {
             executor.place(householdId, orderId, actor, automatic);
         } catch (OrderExecutionException failure) {
@@ -65,7 +66,7 @@ public class OrderFlowServiceImpl implements OrderFlowService {
         }
     }
 
-    private Long householdOf(Long orderId) {
+    private UUID householdOf(UUID orderId) {
         return orders.findById(orderId).orElseThrow(() -> new OrderNotFoundException(ExceptionMessages.Order.orderNotFound())).getHouseholdId();
     }
 }

@@ -33,6 +33,7 @@ import java.time.Duration;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
@@ -43,10 +44,12 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.butter;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static bg.sofia.uni.fmi.smartfridge.TestData.withId;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -58,7 +61,7 @@ import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class ShoppingServiceImplTests {
-    private static final Long ITEM_ID = 7L;
+    private static final UUID ITEM_ID = uuid(7);
 
     @Mock
     private HouseholdGuard guard;
@@ -90,9 +93,9 @@ public class ShoppingServiceImplTests {
                 new BigDecimal("2"), BigDecimal.ZERO, BigDecimal.ZERO);
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(low, full));
         when(items.findByStatuses(HOUSEHOLD_ID, EnumSet.allOf(ShoppingStatus.class))).thenReturn(List.of());
-        when(replenishment.compare(HOUSEHOLD_ID)).thenReturn(List.of());
+        when(replenishment.compare(OWNER)).thenReturn(List.of());
 
-        ShoppingListDTO result = service.get(HOUSEHOLD_ID);
+        ShoppingListDTO result = service.get(OWNER);
 
         assertEquals(1, result.low().size());
         LowStockItemDTO item = result.low().get(0);
@@ -112,9 +115,9 @@ public class ShoppingServiceImplTests {
         when(stock.levels(HOUSEHOLD_ID)).thenReturn(List.of(
                 new StockLevel(milk(), rule, List.of(), BigDecimal.ZERO, BigDecimal.ZERO, BigDecimal.ZERO)));
         when(items.findByStatuses(HOUSEHOLD_ID, EnumSet.allOf(ShoppingStatus.class))).thenReturn(List.of());
-        when(replenishment.compare(HOUSEHOLD_ID)).thenReturn(List.of());
+        when(replenishment.compare(OWNER)).thenReturn(List.of());
 
-        assertNull(service.get(HOUSEHOLD_ID).low().get(0).snoozedUntil());
+        assertNull(service.get(OWNER).low().get(0).snoozedUntil());
     }
 
     @Test
@@ -148,6 +151,7 @@ public class ShoppingServiceImplTests {
 
         ShoppingItem item = savedItem();
         assertEquals(ShoppingStatus.PROPOSED, item.getStatus());
+        assertTrue(item.isSuggested());
         assertNull(item.getNote());
         verify(journal, times(1)).notify(HOUSEHOLD_ID, NotificationType.STOCK, "Member suggests \"Milk\"",
                 "2 l. Accept the suggestion in the shopping list.", null);
@@ -174,11 +178,13 @@ public class ShoppingServiceImplTests {
     @Test
     void testAccept_AcceptsSuggestion() {
         ShoppingItem item = item(ShoppingStatus.PROPOSED);
+        item.setSuggested(true);
         when(items.findByIdAndHouseholdId(ITEM_ID, HOUSEHOLD_ID)).thenReturn(Optional.of(item));
 
         service.accept(OWNER, ITEM_ID);
 
         assertEquals(ShoppingStatus.ACCEPTED, item.getStatus());
+        assertFalse(item.isSuggested());
     }
 
     @Test
@@ -194,11 +200,11 @@ public class ShoppingServiceImplTests {
     @Test
     void testRemove_ThrowsWhenItemIsOrdered() {
         ShoppingItem item = item(ShoppingStatus.ORDERED);
-        item.setOrderId(5L);
+        item.setOrderId(uuid(5));
         when(items.findByIdAndHouseholdId(ITEM_ID, HOUSEHOLD_ID)).thenReturn(Optional.of(item));
 
         assertThatThrownBy(() -> service.remove(OWNER, ITEM_ID))
-                .hasMessage(ExceptionMessages.Shopping.alreadyOrdered(5L))
+                .hasMessage(ExceptionMessages.Shopping.alreadyOrdered(uuid(5)))
                 .isExactlyInstanceOf(ShoppingItemAlreadyOrderedException.class);
 
         verify(items, never()).delete(any());

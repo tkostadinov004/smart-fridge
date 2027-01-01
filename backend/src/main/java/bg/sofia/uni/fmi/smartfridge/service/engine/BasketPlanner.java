@@ -3,6 +3,7 @@ package bg.sofia.uni.fmi.smartfridge.service.engine;
 import bg.sofia.uni.fmi.smartfridge.model.merchant.Merchant;
 import bg.sofia.uni.fmi.smartfridge.model.merchant.Offer;
 import bg.sofia.uni.fmi.smartfridge.model.product.Product;
+import bg.sofia.uni.fmi.smartfridge.utils.TextUtils;
 
 import org.springframework.stereotype.Component;
 
@@ -23,6 +24,10 @@ import java.util.Set;
  */
 @Component
 public class BasketPlanner {
+
+    private static final Comparator<Quote> BEST_FIRST = Comparator.comparing(Quote::canOrder).reversed()
+            .thenComparing(quote -> quote.missing().size())
+            .thenComparing(Quote::total);
 
     /**
      * Something the household needs to buy.
@@ -104,10 +109,7 @@ public class BasketPlanner {
      */
     public List<Quote> quotes(Collection<Need> needs, Collection<Offer> offers, Collection<Merchant> merchants) {
         return merchants.stream().map(merchant -> quote(needs, offers, merchant))
-                .sorted(Comparator.comparing(Quote::canOrder).reversed()
-                        .thenComparing(quote -> quote.missing().size())
-                        .thenComparing(Quote::total))
-                .toList();
+                .sorted(BEST_FIRST).toList();
     }
 
     /**
@@ -123,10 +125,25 @@ public class BasketPlanner {
     }
 
     /**
-     * Returns the best quote whose total does not exceed a budget.
+     * Returns a quote from every merchant, trimmed so that its total does not exceed a budget.
      *
      * <p>The picks with the highest priority value, and then the most expensive ones, are dropped until the total
-     * fits the budget. The quote with the fewest missing needs, and then the cheapest one, wins.</p>
+     * fits the budget. The order of the quotes is the same as in {@link #quotes}.</p>
+     *
+     * @param needs     the needs to fulfil
+     * @param offers    the offers of all merchants for the needed products
+     * @param merchants the merchants to ask
+     * @param maxTotal  the most the order may cost
+     * @return a list of {@link Quote}, best first
+     */
+    public List<Quote> quotesWithin(Collection<Need> needs, Collection<Offer> offers, Collection<Merchant> merchants,
+                                    BigDecimal maxTotal) {
+        return merchants.stream().map(merchant -> trimTo(quote(needs, offers, merchant), maxTotal))
+                .sorted(BEST_FIRST).toList();
+    }
+
+    /**
+     * Returns the best quote whose total does not exceed a budget.
      *
      * @param needs     the needs to fulfil
      * @param offers    the offers of all merchants for the needed products
@@ -136,9 +153,45 @@ public class BasketPlanner {
      */
     public Optional<Quote> bestWithin(Collection<Need> needs, Collection<Offer> offers, Collection<Merchant> merchants,
                                       BigDecimal maxTotal) {
-        return merchants.stream().map(merchant -> trimTo(quote(needs, offers, merchant), maxTotal))
-                .filter(Quote::canOrder)
-                .min(Comparator.comparing((Quote quote) -> quote.missing().size()).thenComparing(Quote::total));
+        return quotesWithin(needs, offers, merchants, maxTotal).stream().filter(Quote::canOrder).findFirst();
+    }
+
+    /**
+     * Explains why the first quote is the best one.
+     *
+     * @param ranked       the quotes, best first
+     * @param withinBudget whether the quotes were trimmed to a budget
+     * @return the explanation, or {@code null} if no quote can be ordered
+     */
+    public static String explain(List<Quote> ranked, boolean withinBudget) {
+        if (ranked.isEmpty() || !ranked.get(0).canOrder()) {
+            return null;
+        }
+        Quote best = ranked.get(0);
+        String name = best.merchant().getName();
+        List<Quote> rivals = ranked.stream().skip(1).filter(Quote::canOrder).toList();
+        List<Quote> equal = rivals.stream().filter(quote -> quote.missing().size() == best.missing().size()).toList();
+
+        int all = best.picks().size() + best.missing().size();
+        StringBuilder text = new StringBuilder(name)
+                .append(best.missing().isEmpty() ? " has every product needed"
+                        : " covers " + best.picks().size() + " of the " + all + " products needed")
+                .append(withinBudget ? " within the budget" : "");
+        if (rivals.isEmpty()) {
+            text.append(" and is the only shop that can take this order.");
+        } else if (equal.isEmpty()) {
+            text.append(", more than any other shop that can take this order.");
+        } else {
+            Quote next = equal.get(0);
+            text.append(next.total().compareTo(best.total()) == 0 ? ", and no equally good shop is cheaper: "
+                            : ", and is the cheapest of the shops that do: ")
+                    .append(TextUtils.money(best.total())).append(" with delivery, against ")
+                    .append(TextUtils.money(next.total())).append(" at ").append(next.merchant().getName()).append('.');
+        }
+        ranked.stream().filter(quote -> !quote.picks().isEmpty() && quote.belowMinimum()).forEach(quote ->
+                text.append(' ').append(quote.merchant().getName()).append(" is skipped because its minimum order is ")
+                        .append(TextUtils.money(quote.merchant().getMinOrder())).append('.'));
+        return text.toString();
     }
 
     private static Quote trimTo(Quote quote, BigDecimal maxTotal) {

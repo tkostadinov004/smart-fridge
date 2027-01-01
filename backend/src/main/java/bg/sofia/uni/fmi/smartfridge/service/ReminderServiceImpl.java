@@ -15,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Clock;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Service
 public class ReminderServiceImpl implements ReminderService {
@@ -35,7 +36,7 @@ public class ReminderServiceImpl implements ReminderService {
 
     @Transactional
     @Override
-    public void remind(Long householdId) {
+    public void remind(UUID householdId) {
         LocalDate today = LocalDate.now(clock);
         for (FridgeItem item : items.findExpiring(householdId, today.plusDays(EXPIRY_WARNING_DAYS))) {
             boolean expired = item.getExpiresOn().isBefore(today);

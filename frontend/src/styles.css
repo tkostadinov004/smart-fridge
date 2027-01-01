@@ -150,6 +150,9 @@ main:focus { outline: none; }
 .rows time { color: var(--ink-soft); font-size: 0.9rem; text-align: right; }
 .rows-link { display: flex; flex: 1; min-width: 0; align-items: center; gap: 0.5rem 1rem; color: inherit; text-decoration: none; margin: -0.65rem -0.6rem; padding: 0.65rem 0.6rem; border-radius: var(--radius); }
 .rows-link:hover { background: #e7f1f2; }
+.rows-button { flex: 1; min-width: 0; display: grid; text-align: left; background: none; border: 0; margin: -0.65rem 0; padding: 0.65rem 0.6rem; border-radius: var(--radius); overflow-wrap: anywhere; }
+.rows-button:hover { background: #e7f1f2; }
+.rows-button:focus-visible { outline-offset: -3px; }
 .rows-scroll { max-height: 26rem; overflow-y: auto; }
 
 .status { font-weight: 650; font-size: 0.93rem; padding: 0.15rem 0.65rem; border-radius: 99px; background: #dfeaeb; white-space: nowrap; }
@@ -187,9 +190,20 @@ main:focus { outline: none; }
 .stepper button:disabled { opacity: 0.35; }
 .stepper output { min-width: 1.5rem; text-align: center; font-weight: 700; }
 
-.quotes { margin-bottom: 1rem; }
+.quotes { display: grid; gap: 0.4rem; }
 .quote { display: flex; gap: 1rem; align-items: center; padding: 0.6rem 0.8rem; border: 2px solid transparent; border-radius: var(--radius); }
 .quote-best { border-color: var(--leaf); background: var(--leaf-soft); }
+.quote:not(.quote-best) { border-color: #b9d0d3; }
+.quote:hover { background: #e7f1f2; }
+.quote-best:hover { background: #d3ead9; }
+.quote-open { flex: 1; min-width: 0; display: flex; gap: 1rem; align-items: center; background: none; border: 0; padding: 0; color: inherit; text-align: left; border-radius: var(--radius); }
+.quote-more { justify-self: start; margin-top: 0.35rem; font-size: 0.92rem; color: var(--enamel); text-decoration: underline; text-underline-offset: 3px; }
+.quote-off { color: var(--ink-soft); }
+.quote-products { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.35rem; }
+.quote-products > span { font-size: 0.87rem; line-height: 1.35; padding: 0.1rem 0.55rem; border-radius: 99px; border: 1px solid #b9d0d3; background: #fff; }
+.quote-products > .quote-missing { color: #5c6b6e; background: #e4e8e9; border: 1px dashed #a9b5b7; }
+.shop-modes { display: grid; gap: 0.5rem; }
+.shop-reason { background: var(--interior); border-radius: var(--radius); padding: 0.8rem 1rem; display: grid; gap: 0.3rem; }
 .quote-total { font: 800 1.35rem/1.2 var(--condensed); white-space: nowrap; }
 
 .field { display: grid; gap: 0.25rem; align-content: start; min-width: 0; }
@@ -233,6 +247,11 @@ legend { padding: 0; margin-bottom: 0.45rem; }
 .dialog-header { display: flex; justify-content: space-between; align-items: start; gap: 1rem; }
 .dialog-header h2 { font-size: 1.65rem; }
 .dialog-lead { color: var(--ink-soft); margin-top: -0.7rem; }
+.rule-summary { background: var(--interior); border-radius: var(--radius); padding: 0.8rem 1rem; }
+.rule-summary h3 { margin: 0 0 0.4rem; font-size: 1.05rem; }
+.rule-summary dl > div { display: flex; justify-content: space-between; gap: 1rem; padding: 0.15rem 0; }
+.rule-summary dt { color: var(--ink-soft); }
+.rule-summary dd { font-weight: 650; text-align: right; overflow-wrap: anywhere; }
 .tabs { display: flex; gap: 1.5rem; border-bottom: 2px solid var(--line); margin-bottom: 0.25rem; }
 .interior > .tabs { margin-bottom: 1.25rem; }
 .tabs button { background: none; border: 0; padding: 0.4rem 0 0.5rem; margin-bottom: -2px; border-bottom: 4px solid transparent; color: var(--ink-soft); font-weight: 650; }
@@ -282,6 +301,8 @@ legend { padding: 0; margin-bottom: 0.45rem; }
 .bell-panel li a { font-weight: 700; }
 .bell-panel .unread { position: relative; }
 .bell-panel .unread::before { content: ""; position: absolute; left: -0.75rem; top: 1.15rem; width: 8px; height: 8px; border-radius: 50%; background: var(--tomato); }
+.bell-panel .actions { gap: 0 1.1rem; }
+.bell-panel .link-button { font-size: 0.92rem; }
 .bell-panel time { font-size: 0.87rem; color: var(--ink-soft); }
 
 .toast-area { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); z-index: 30; width: max-content; max-width: calc(100vw - 2rem); }

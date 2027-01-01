@@ -16,6 +16,7 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
 import static bg.sofia.uni.fmi.smartfridge.TestData.fridgeItem;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
 import static bg.sofia.uni.fmi.smartfridge.TestData.stockRule;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -104,9 +105,9 @@ public class StockLevelTests {
     @Test
     void testNearestExpiry_ReturnsEarliestDateIgnoringMissingDates() {
         List<FridgeItem> batches = List.of(
-                fridgeItem(1L, MILK, "1", TODAY.plusDays(5)),
-                fridgeItem(2L, MILK, "1", null),
-                fridgeItem(3L, MILK, "1", TODAY.plusDays(2)));
+                fridgeItem(uuid(1), MILK, "1", TODAY.plusDays(5)),
+                fridgeItem(uuid(2), MILK, "1", null),
+                fridgeItem(uuid(3), MILK, "1", TODAY.plusDays(2)));
         StockLevel level = new StockLevel(MILK, null, batches, new BigDecimal("3"), BigDecimal.ZERO, BigDecimal.ZERO);
 
         assertEquals(TODAY.plusDays(2), level.nearestExpiry());
@@ -114,7 +115,7 @@ public class StockLevelTests {
 
     @Test
     void testNearestExpiry_NullWithoutDates() {
-        List<FridgeItem> batches = List.of(fridgeItem(1L, MILK, "1", null));
+        List<FridgeItem> batches = List.of(fridgeItem(uuid(1), MILK, "1", null));
         StockLevel level = new StockLevel(MILK, null, batches, BigDecimal.ONE, BigDecimal.ZERO, BigDecimal.ZERO);
 
         assertNull(level.nearestExpiry());

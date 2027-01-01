@@ -10,8 +10,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, Long> {
+public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, UUID> {
 
     /**
      * Returns the shopping list items of a household in some statuses, with their products.
@@ -21,9 +22,9 @@ public interface ShoppingItemRepository extends JpaRepository<ShoppingItem, Long
      * @return a list of {@link ShoppingItem}
      */
     @Query("select s from ShoppingItem s join fetch s.product where s.householdId = :hid and s.status in :statuses order by s.id")
-    List<ShoppingItem> findByStatuses(@Param("hid") Long householdId, @Param("statuses") Collection<ShoppingStatus> statuses);
+    List<ShoppingItem> findByStatuses(@Param("hid") UUID householdId, @Param("statuses") Collection<ShoppingStatus> statuses);
 
-    Optional<ShoppingItem> findByIdAndHouseholdId(Long id, Long householdId);
+    Optional<ShoppingItem> findByIdAndHouseholdId(UUID id, UUID householdId);
 
-    List<ShoppingItem> findByOrderId(Long orderId);
+    List<ShoppingItem> findByOrderId(UUID orderId);
 }

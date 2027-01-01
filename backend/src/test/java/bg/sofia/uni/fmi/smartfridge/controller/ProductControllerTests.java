@@ -45,9 +45,9 @@ public class ProductControllerTests extends BaseControllerTests {
 
         mockMvc.perform(asOwner(get("/api/products")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(MILK_ID))
+                .andExpect(jsonPath("$[0].id").value(MILK_ID.toString()))
                 .andExpect(jsonPath("$[0].brands[0]").value("Meadow"))
-                .andExpect(jsonPath("$[1].id").value(BUTTER_ID))
+                .andExpect(jsonPath("$[1].id").value(BUTTER_ID.toString()))
                 .andExpect(jsonPath("$[1].unit").value("kg"));
     }
 
@@ -64,7 +64,7 @@ public class ProductControllerTests extends BaseControllerTests {
                         .contentType(MediaType.APPLICATION_JSON_VALUE)
                         .content(OBJECT_MAPPER.writeValueAsString(CREATE_PRODUCT_DTO)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(MILK_ID))
+                .andExpect(jsonPath("$.id").value(MILK_ID.toString()))
                 .andExpect(jsonPath("$.name").value("Milk"))
                 .andExpect(jsonPath("$.category").value(Category.DAIRY.name()));
     }

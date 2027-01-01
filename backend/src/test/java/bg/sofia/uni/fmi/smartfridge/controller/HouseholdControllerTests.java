@@ -8,6 +8,7 @@ import bg.sofia.uni.fmi.smartfridge.dto.output.journal.NotificationDTO;
 import bg.sofia.uni.fmi.smartfridge.exception.auth.AccountNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.exception.auth.NotHouseholdOwnerException;
 import bg.sofia.uni.fmi.smartfridge.exception.auth.WrongPasswordException;
+import bg.sofia.uni.fmi.smartfridge.exception.journal.NotificationNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.model.auth.Role;
 import bg.sofia.uni.fmi.smartfridge.model.journal.NotificationType;
 import bg.sofia.uni.fmi.smartfridge.service.contract.AccountService;
@@ -28,12 +29,14 @@ import static bg.sofia.uni.fmi.smartfridge.TestData.NOW;
 import static bg.sofia.uni.fmi.smartfridge.TestData.ORDER_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.OWNER;
 import static bg.sofia.uni.fmi.smartfridge.TestData.PASSWORD;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -57,7 +60,7 @@ public class HouseholdControllerTests extends BaseControllerTests {
 
         mockMvc.perform(asMember(get("/api/me")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(MEMBER.id()))
+                .andExpect(jsonPath("$.id").value(MEMBER.id().toString()))
                 .andExpect(jsonPath("$.role").value(Role.MEMBER.name()))
                 .andExpect(jsonPath("$.householdName").value("Home"));
     }
@@ -138,14 +141,14 @@ public class HouseholdControllerTests extends BaseControllerTests {
 
     @Test
     public void testGetNotifications_ReturnsOk() throws Exception {
-        NotificationDTO notification = new NotificationDTO(1L, NotificationType.APPROVAL, "Waiting", "Approve it.",
+        NotificationDTO notification = new NotificationDTO(uuid(1), NotificationType.APPROVAL, "Waiting", "Approve it.",
                 ORDER_ID, NOW, false);
         when(reportService.notifications(HOUSEHOLD_ID)).thenReturn(List.of(notification));
 
         mockMvc.perform(asMember(get("/api/notifications")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].type").value(NotificationType.APPROVAL.name()))
-                .andExpect(jsonPath("$[0].orderId").value(ORDER_ID))
+                .andExpect(jsonPath("$[0].orderId").value(ORDER_ID.toString()))
                 .andExpect(jsonPath("$[0].read").value(false));
     }
 
@@ -158,8 +161,34 @@ public class HouseholdControllerTests extends BaseControllerTests {
     }
 
     @Test
+    public void testMarkNotificationRead_ReturnsNoContent() throws Exception {
+        mockMvc.perform(asMember(post("/api/notifications/" + uuid(7) + "/read")))
+                .andExpect(status().isNoContent());
+
+        verify(reportService).markRead(HOUSEHOLD_ID, uuid(7));
+    }
+
+    @Test
+    public void testDismissNotification_ReturnsNoContent() throws Exception {
+        mockMvc.perform(asMember(delete("/api/notifications/" + uuid(7))))
+                .andExpect(status().isNoContent());
+
+        verify(reportService).dismiss(HOUSEHOLD_ID, uuid(7));
+    }
+
+    @Test
+    public void testDismissNotification_ReturnsNotFoundWhenMissing() throws Exception {
+        doThrow(new NotificationNotFoundException(ExceptionMessages.Notification.notificationNotFound()))
+                .when(reportService).dismiss(HOUSEHOLD_ID, uuid(7));
+
+        mockMvc.perform(asMember(delete("/api/notifications/" + uuid(7))))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(ExceptionMessages.Notification.notificationNotFound()));
+    }
+
+    @Test
     public void testGetAudit_ReturnsOk() throws Exception {
-        AuditEntryDTO entry = new AuditEntryDTO(1L, "Owner", "Order created", "Milk from Shop.", ORDER_ID, NOW);
+        AuditEntryDTO entry = new AuditEntryDTO(uuid(1), "Owner", "Order created", "Milk from Shop.", ORDER_ID, NOW);
         when(reportService.audit(HOUSEHOLD_ID)).thenReturn(List.of(entry));
 
         mockMvc.perform(asOwner(get("/api/audit")))

@@ -8,8 +8,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-public interface ProductRepository extends JpaRepository<Product, Long> {
+public interface ProductRepository extends JpaRepository<Product, UUID> {
 
     /**
      * Returns the common catalog together with the products of a household, by name.
@@ -18,7 +19,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      * @return a list of {@link Product}
      */
     @Query("select p from Product p where p.householdId is null or p.householdId = :hid order by p.name")
-    List<Product> findVisible(@Param("hid") Long householdId);
+    List<Product> findVisible(@Param("hid") UUID householdId);
 
     /**
      * Finds a product that is in the common catalog or belongs to a household.
@@ -28,5 +29,5 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
      * @return the product, or an empty {@link Optional} if the household cannot see it
      */
     @Query("select p from Product p where p.id = :id and (p.householdId is null or p.householdId = :hid)")
-    Optional<Product> findVisibleById(@Param("hid") Long householdId, @Param("id") Long id);
+    Optional<Product> findVisibleById(@Param("hid") UUID householdId, @Param("id") UUID id);
 }

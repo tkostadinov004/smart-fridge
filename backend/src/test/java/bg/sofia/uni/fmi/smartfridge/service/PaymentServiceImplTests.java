@@ -146,7 +146,7 @@ public class PaymentServiceImplTests {
         Payment payment = savedPayment();
         assertEquals(PaymentOperation.AUTHORIZE, payment.getOperation());
         assertEquals(ORDER_ID, payment.getOrderId());
-        assertEquals("order-100-authorize", payment.getIdempotencyKey());
+        assertEquals("order-" + ORDER_ID + "-authorize", payment.getIdempotencyKey());
         assertTrue(payment.isSucceeded());
         assertEquals(NOW, payment.getOccurredAt());
     }
@@ -169,7 +169,7 @@ public class PaymentServiceImplTests {
         Policy policy = policy();
         policy.setPaymentType(PaymentType.CARD);
         policy.setCardToken("tok");
-        when(provider.authorize("tok", order.getTotal(), "order-100-authorize")).thenReturn("ref");
+        when(provider.authorize("tok", order.getTotal(), "order-" + ORDER_ID + "-authorize")).thenReturn("ref");
 
         service.authorize(order, policy);
 
@@ -204,7 +204,7 @@ public class PaymentServiceImplTests {
         Payment payment = savedPayment();
         assertEquals(PaymentOperation.CAPTURE, payment.getOperation());
         assertThat(payment.getAmount()).isEqualByComparingTo("8");
-        assertEquals("order-100-capture", payment.getIdempotencyKey());
+        assertEquals("order-" + ORDER_ID + "-capture", payment.getIdempotencyKey());
     }
 
     @Test
@@ -213,7 +213,7 @@ public class PaymentServiceImplTests {
 
         service.capture(order, new BigDecimal("8"));
 
-        verify(provider, times(1)).capture("ref", new BigDecimal("8"), "order-100-capture");
+        verify(provider, times(1)).capture("ref", new BigDecimal("8"), "order-" + ORDER_ID + "-capture");
         verifyNoInteractions(wallets);
     }
 
@@ -229,21 +229,21 @@ public class PaymentServiceImplTests {
         assertThat(wallet.getBalance()).isEqualByComparingTo("50");
         Payment payment = savedPayment();
         assertEquals(PaymentOperation.VOID, payment.getOperation());
-        assertEquals("order-100-void", payment.getIdempotencyKey());
+        assertEquals("order-" + ORDER_ID + "-void", payment.getIdempotencyKey());
     }
 
     @Test
     void testRelease_ReleasesCardHold() {
         service.release(cardOrder());
 
-        verify(provider, times(1)).release("ref", "order-100-void");
+        verify(provider, times(1)).release("ref", "order-" + ORDER_ID + "-void");
     }
 
     @Test
     void testIsRefunded_ChecksRefundKey() {
         PurchaseOrder order = orderFor("10");
-        when(payments.findByIdempotencyKey("order-100-refund-r1")).thenReturn(Optional.of(new Payment()));
-        when(payments.findByIdempotencyKey("order-100-refund-r2")).thenReturn(Optional.empty());
+        when(payments.findByIdempotencyKey("order-" + ORDER_ID + "-refund-r1")).thenReturn(Optional.of(new Payment()));
+        when(payments.findByIdempotencyKey("order-" + ORDER_ID + "-refund-r2")).thenReturn(Optional.empty());
 
         assertTrue(service.isRefunded(order, "r1"));
         assertFalse(service.isRefunded(order, "r2"));
@@ -259,14 +259,14 @@ public class PaymentServiceImplTests {
         assertThat(wallet.getBalance()).isEqualByComparingTo("54");
         Payment payment = savedPayment();
         assertEquals(PaymentOperation.REFUND, payment.getOperation());
-        assertEquals("order-100-refund-r1", payment.getIdempotencyKey());
+        assertEquals("order-" + ORDER_ID + "-refund-r1", payment.getIdempotencyKey());
     }
 
     @Test
     void testRefund_ReturnsMoneyToCard() {
         service.refund(cardOrder(), new BigDecimal("4"), "r1");
 
-        verify(provider, times(1)).refund("ref", new BigDecimal("4"), "order-100-refund-r1");
+        verify(provider, times(1)).refund("ref", new BigDecimal("4"), "order-" + ORDER_ID + "-refund-r1");
     }
 
     @Test
@@ -280,7 +280,7 @@ public class PaymentServiceImplTests {
         assertFalse(payment.isSucceeded());
         assertEquals(PaymentOperation.AUTHORIZE, payment.getOperation());
         assertEquals(PaymentType.CARD, payment.getMethod());
-        assertEquals("order-100-declined-2", payment.getIdempotencyKey());
+        assertEquals("order-" + ORDER_ID + "-declined-2", payment.getIdempotencyKey());
         assertEquals(300, payment.getMessage().length());
     }
 

@@ -14,7 +14,7 @@ export function FridgePage({ owner }: { owner: boolean }) {
   const stock = useStock();
   const policy = usePolicy().data;
   const [adding, setAdding] = useState(false);
-  const [openId, setOpenId] = useState<number | null>(null);
+  const [openId, setOpenId] = useState<string | null>(null);
   const opened = stock.data?.find((item) => item.productId === openId);
 
   return (

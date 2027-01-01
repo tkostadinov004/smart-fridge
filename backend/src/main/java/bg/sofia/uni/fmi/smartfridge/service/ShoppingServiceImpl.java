@@ -20,6 +20,7 @@ import bg.sofia.uni.fmi.smartfridge.service.contract.JournalService;
 import bg.sofia.uni.fmi.smartfridge.service.contract.ReplenishmentService;
 import bg.sofia.uni.fmi.smartfridge.service.contract.ShoppingService;
 import bg.sofia.uni.fmi.smartfridge.service.contract.StockService;
+import bg.sofia.uni.fmi.smartfridge.service.engine.BasketPlanner;
 import bg.sofia.uni.fmi.smartfridge.service.engine.StockLevel;
 import bg.sofia.uni.fmi.smartfridge.utils.TextUtils;
 import bg.sofia.uni.fmi.smartfridge.utils.messages.ExceptionMessages;
@@ -31,6 +32,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 
 @Service
 public class ShoppingServiceImpl implements ShoppingService {
@@ -56,21 +58,22 @@ public class ShoppingServiceImpl implements ShoppingService {
 
     @Transactional(readOnly = true)
     @Override
-    public ShoppingListDTO get(Long householdId) {
+    public ShoppingListDTO get(AuthUser user) {
+        UUID householdId = user.householdId();
         List<LowStockItemDTO> low = stock.levels(householdId).stream().filter(StockLevel::isLow)
                 .map(level -> new LowStockItemDTO(level.product().getId(), level.product().getName(),
                         level.product().getUnit(), level.refillQuantity(), level.onOrder(),
                         level.isSnoozed(clock.instant()) ? level.rule().getSnoozedUntil() : null)).toList();
         List<ShoppingItemDTO> listed = items.findByStatuses(householdId, EnumSet.allOf(ShoppingStatus.class)).stream()
                 .map(ShoppingItemDTO::from).toList();
-        List<MerchantQuoteDTO> quotes = replenishment.compare(householdId).stream()
-                .map(MerchantQuoteDTO::from).toList();
-        return new ShoppingListDTO(low, listed, quotes);
+        List<BasketPlanner.Quote> quotes = replenishment.compare(user);
+        return new ShoppingListDTO(low, listed, quotes.stream().map(MerchantQuoteDTO::from).toList(),
+                BasketPlanner.explain(quotes, false));
     }
 
     @Transactional
     @Override
-    public void add(AuthUser user, Long productId, BigDecimal quantity, String note) {
+    public void add(AuthUser user, UUID productId, BigDecimal quantity, String note) {
         guard.lock(user.householdId());
         Product product = products.findVisibleById(user.householdId(), productId)
                 .orElseThrow(() -> new ProductNotFoundException(ExceptionMessages.Product.productNotFound()));
@@ -86,6 +89,7 @@ public class ShoppingServiceImpl implements ShoppingService {
         item.setProduct(product);
         item.setQuantity(quantity);
         item.setStatus(owner ? ShoppingStatus.ACCEPTED : ShoppingStatus.PROPOSED);
+        item.setSuggested(!owner);
         item.setAddedBy(user.name());
         item.setNote(note == null || note.isBlank() ? null : note.trim());
         item.setCreatedAt(clock.instant());
@@ -98,18 +102,19 @@ public class ShoppingServiceImpl implements ShoppingService {
 
     @Transactional
     @Override
-    public void accept(AuthUser user, Long itemId) {
+    public void accept(AuthUser user, UUID itemId) {
         user.requireOwner();
         guard.lock(user.householdId());
         ShoppingItem item = find(user, itemId);
         if (item.getStatus() == ShoppingStatus.PROPOSED) {
             item.setStatus(ShoppingStatus.ACCEPTED);
+            item.setSuggested(false);
         }
     }
 
     @Transactional
     @Override
-    public void remove(AuthUser user, Long itemId) {
+    public void remove(AuthUser user, UUID itemId) {
         guard.lock(user.householdId());
         ShoppingItem item = find(user, itemId);
         if (item.getStatus() == ShoppingStatus.ORDERED) {
@@ -121,7 +126,7 @@ public class ShoppingServiceImpl implements ShoppingService {
         items.delete(item);
     }
 
-    private ShoppingItem find(AuthUser user, Long itemId) {
+    private ShoppingItem find(AuthUser user, UUID itemId) {
         return items.findByIdAndHouseholdId(itemId, user.householdId())
                 .orElseThrow(() -> new ShoppingItemNotFoundException(ExceptionMessages.Shopping.shoppingItemNotFound()));
     }

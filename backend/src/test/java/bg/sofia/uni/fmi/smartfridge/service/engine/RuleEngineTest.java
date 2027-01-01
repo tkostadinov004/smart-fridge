@@ -13,6 +13,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.Set;
 
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static org.assertj.core.api.Assertions.assertThat;
 
 class RuleEngineTest {
@@ -29,7 +30,7 @@ class RuleEngineTest {
         policy.setDailyBudget(new BigDecimal("60"));
         policy.setMonthlyBudget(new BigDecimal("200"));
         policy.setMaxPriceIncreasePct(10);
-        policy.getAllowedMerchantIds().add(1L);
+        policy.getAllowedMerchantIds().add(uuid(1));
         policy.getAllowedCategories().addAll(Set.of(Category.DAIRY, Category.ALCOHOL));
     }
 
@@ -80,7 +81,7 @@ class RuleEngineTest {
                 null, null, 2);
         assertThat(failed(order("5", "0", "0", repeated))).containsExactly(CheckCode.ANOMALY);
 
-        OrderFacts large = new OrderFacts(true, 1L, "Shopper", new BigDecimal("31"), List.of(milk("1.50", null, null)),
+        OrderFacts large = new OrderFacts(true, uuid(1), "Shopper", new BigDecimal("31"), List.of(milk("1.50", null, null)),
                 BigDecimal.ZERO, BigDecimal.ZERO, List.of(BigDecimal.TEN, BigDecimal.TEN, BigDecimal.TEN));
         assertThat(failed(large)).containsExactly(CheckCode.ANOMALY);
     }
@@ -91,7 +92,7 @@ class RuleEngineTest {
     }
 
     private static OrderFacts order(String total, String today, String month, OrderFacts.Line line) {
-        return new OrderFacts(true, 1L, "Shopper", new BigDecimal(total), List.of(line), new BigDecimal(today),
+        return new OrderFacts(true, uuid(1), "Shopper", new BigDecimal(total), List.of(line), new BigDecimal(today),
                 new BigDecimal(month), List.of());
     }
 

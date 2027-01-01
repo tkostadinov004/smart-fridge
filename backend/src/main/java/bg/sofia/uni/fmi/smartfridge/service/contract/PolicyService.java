@@ -13,6 +13,7 @@ import bg.sofia.uni.fmi.smartfridge.exception.product.ProductNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.model.auth.AuthUser;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
  * Service contract for the household's rules, payment method and refill rules.
@@ -25,7 +26,7 @@ public interface PolicyService {
      * @return {@link PolicyDetailsDTO}
      * @throws PolicyNotFoundException if the household has no policy
      */
-    PolicyDetailsDTO get(Long householdId);
+    PolicyDetailsDTO get(UUID householdId);
 
     /**
      * Saves the spending and autonomy rules.
@@ -87,5 +88,5 @@ public interface PolicyService {
      * @throws ProductNotFoundException   if the product is not visible to the household
      * @throws InvalidRequestException    if the refill amount does not fit the refill mode
      */
-    void saveRule(AuthUser user, Long productId, SaveStockRuleDTO dto);
+    void saveRule(AuthUser user, UUID productId, SaveStockRuleDTO dto);
 }

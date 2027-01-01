@@ -2,8 +2,8 @@ import { Link } from "react-router-dom";
 import { useOrders } from "../api/queries";
 import type { OrderStatus, OrderSummary } from "../api/types";
 import { Loaded } from "../ui/Field";
-import { dateTime, money, timeLeft } from "../ui/format";
-import { statusLabel } from "../ui/labels";
+import { dateTime, money, orderCode, timeLeft } from "../ui/format";
+import { creatorLabel, statusLabel } from "../ui/labels";
 
 const GROUPS: { title: string; statuses: OrderStatus[] }[] = [
   { title: "Needs your decision", statuses: ["AWAITING_APPROVAL", "PAYMENT_FAILED"] },
@@ -46,7 +46,7 @@ function Row({ order }: { order: OrderSummary }) {
         <span className="rows-main">
           <strong>{order.triggerNote}</strong>
           <small>
-            #{order.id} from {order.merchant}, {order.origin === "AUTO" ? "created automatically" : "created by you"} {dateTime(order.createdAt)}
+            #{orderCode(order.id)} from {order.merchant}, {creatorLabel(order)} {dateTime(order.createdAt)}
           </small>
         </span>
         <Status order={order} />

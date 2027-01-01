@@ -3,6 +3,8 @@ package bg.sofia.uni.fmi.smartfridge.utils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.util.Locale;
+import java.util.UUID;
 
 public final class TextUtils {
 
@@ -39,6 +41,16 @@ public final class TextUtils {
      */
     public static String date(LocalDate date) {
         return "%02d.%02d.%d".formatted(date.getDayOfMonth(), date.getMonthValue(), date.getYear());
+    }
+
+    /**
+     * Returns the short code under which an order is shown to people.
+     *
+     * @param orderId the id of the order
+     * @return the last 8 characters of the id in upper case
+     */
+    public static String orderCode(UUID orderId) {
+        return orderId.toString().substring(28).toUpperCase(Locale.ROOT);
     }
 
     /**

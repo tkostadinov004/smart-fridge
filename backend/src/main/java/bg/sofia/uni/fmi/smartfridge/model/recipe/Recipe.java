@@ -2,25 +2,27 @@ package bg.sofia.uni.fmi.smartfridge.model.recipe;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 
 @Entity
 @Table(name = "recipe")
 public class Recipe {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
-    private Long householdId;
+    private UUID householdId;
     private String name;
     private String instructions;
 
@@ -33,15 +35,15 @@ public class Recipe {
         ingredients.add(ingredient);
     }
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 
-    public Long getHouseholdId() {
+    public UUID getHouseholdId() {
         return householdId;
     }
 
-    public void setHouseholdId(Long householdId) {
+    public void setHouseholdId(UUID householdId) {
         this.householdId = householdId;
     }
 

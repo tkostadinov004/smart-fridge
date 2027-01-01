@@ -2,6 +2,8 @@ package bg.sofia.uni.fmi.smartfridge.service.contract;
 
 import bg.sofia.uni.fmi.smartfridge.model.journal.NotificationType;
 
+import java.util.UUID;
+
 /**
  * Service contract for the audit log and the notifications. Every method joins the caller's transaction.
  */
@@ -15,7 +17,7 @@ public interface JournalService {
      * @param detail      the details of the action
      * @param orderId     the related order, or {@code null}
      */
-    void audit(Long householdId, String actor, String action, String detail, Long orderId);
+    void audit(UUID householdId, String actor, String action, String detail, UUID orderId);
 
     /**
      * Creates a notification.
@@ -26,7 +28,7 @@ public interface JournalService {
      * @param body        the text
      * @param orderId     the related order, or {@code null}
      */
-    void notify(Long householdId, NotificationType type, String title, String body, Long orderId);
+    void notify(UUID householdId, NotificationType type, String title, String body, UUID orderId);
 
     /**
      * Creates a notification unless one with the same key already exists.
@@ -37,5 +39,5 @@ public interface JournalService {
      * @param body        the text
      * @param key         the key that identifies repeated notifications
      */
-    void notifyOnce(Long householdId, NotificationType type, String title, String body, String key);
+    void notifyOnce(UUID householdId, NotificationType type, String title, String body, String key);
 }

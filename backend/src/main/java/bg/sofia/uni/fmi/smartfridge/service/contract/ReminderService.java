@@ -1,5 +1,7 @@
 package bg.sofia.uni.fmi.smartfridge.service.contract;
 
+import java.util.UUID;
+
 /**
  * Service contract for expiry and plan reminders.
  */
@@ -9,5 +11,5 @@ public interface ReminderService {
      *
      * @param householdId the id of the household
      */
-    void remind(Long householdId);
+    void remind(UUID householdId);
 }

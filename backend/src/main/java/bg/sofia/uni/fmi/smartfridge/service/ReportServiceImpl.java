@@ -7,6 +7,7 @@ import bg.sofia.uni.fmi.smartfridge.dto.output.payment.MoneyOverviewDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.payment.MonthSpendDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.payment.PaymentDetailsDTO;
 import bg.sofia.uni.fmi.smartfridge.dto.output.payment.WalletDTO;
+import bg.sofia.uni.fmi.smartfridge.exception.journal.NotificationNotFoundException;
 import bg.sofia.uni.fmi.smartfridge.model.journal.Notification;
 import bg.sofia.uni.fmi.smartfridge.model.order.OrderLine;
 import bg.sofia.uni.fmi.smartfridge.model.order.OrderStatus;
@@ -21,6 +22,7 @@ import bg.sofia.uni.fmi.smartfridge.repository.PurchaseOrderRepository;
 import bg.sofia.uni.fmi.smartfridge.repository.WalletRepository;
 import bg.sofia.uni.fmi.smartfridge.service.contract.OrderDecisionService;
 import bg.sofia.uni.fmi.smartfridge.service.contract.ReportService;
+import bg.sofia.uni.fmi.smartfridge.utils.messages.ExceptionMessages;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,6 +36,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.UUID;
 
 @Service
 @Transactional(readOnly = true)
@@ -64,7 +67,7 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public MoneyOverviewDTO money(Long householdId) {
+    public MoneyOverviewDTO money(UUID householdId) {
         Wallet wallet = wallets.findByHouseholdId(householdId).orElseThrow();
         Policy policy = policies.findByHouseholdId(householdId).orElseThrow();
         YearMonth current = YearMonth.now(clock);
@@ -95,21 +98,41 @@ public class ReportServiceImpl implements ReportService {
     }
 
     @Override
-    public List<NotificationDTO> notifications(Long householdId) {
-        return notifications.findTop60ByHouseholdIdOrderByIdDesc(householdId).stream()
+    public List<NotificationDTO> notifications(UUID householdId) {
+        return notifications.findTop60ByHouseholdIdAndDismissedAtIsNullOrderByIdDesc(householdId).stream()
                 .map(NotificationDTO::from).toList();
     }
 
     @Transactional
     @Override
-    public void markAllRead(Long householdId) {
+    public void markAllRead(UUID householdId) {
         for (Notification item : notifications.findByHouseholdIdAndReadAtIsNull(householdId)) {
             item.setReadAt(clock.instant());
         }
     }
 
+    @Transactional
     @Override
-    public List<AuditEntryDTO> audit(Long householdId) {
+    public void markRead(UUID householdId, UUID notificationId) {
+        Notification item = find(householdId, notificationId);
+        if (item.getReadAt() == null) {
+            item.setReadAt(clock.instant());
+        }
+    }
+
+    @Transactional
+    @Override
+    public void dismiss(UUID householdId, UUID notificationId) {
+        find(householdId, notificationId).setDismissedAt(clock.instant());
+    }
+
+    private Notification find(UUID householdId, UUID notificationId) {
+        return notifications.findByIdAndHouseholdId(notificationId, householdId).orElseThrow(
+                () -> new NotificationNotFoundException(ExceptionMessages.Notification.notificationNotFound()));
+    }
+
+    @Override
+    public List<AuditEntryDTO> audit(UUID householdId) {
         return audit.findTop200ByHouseholdIdOrderByIdDesc(householdId).stream()
                 .map(AuditEntryDTO::from).toList();
     }

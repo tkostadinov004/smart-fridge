@@ -5,15 +5,15 @@ import { useAction, useOrder, usePolicy } from "../api/queries";
 import type { Me, Order, OrderLine, OrderStatus } from "../api/types";
 import { Dialog } from "../ui/Dialog";
 import { Field, Loaded } from "../ui/Field";
-import { amount, dateTime, money } from "../ui/format";
-import { OPERATIONS, PAYMENT_TYPES } from "../ui/labels";
+import { amount, dateTime, money, orderCode } from "../ui/format";
+import { creatorLabel, OPERATIONS, PAYMENT_TYPES } from "../ui/labels";
 import { Status } from "./OrdersPage";
 
-type Packs = Record<number, number>;
-const linePacks = (packs: Packs) => Object.entries(packs).map(([lineId, count]) => ({ lineId: Number(lineId), packs: count }));
+type Packs = Record<string, number>;
+const linePacks = (packs: Packs) => Object.entries(packs).map(([lineId, count]) => ({ lineId, packs: count }));
 
 export function OrderPage({ me }: { me: Me }) {
-  const id = Number(useParams().id);
+  const id = useParams().id!;
   const order = useOrder(id);
   return <Loaded query={order}>{(data) => <Details key={id} order={data} me={me} />}</Loaded>;
 }
@@ -28,7 +28,7 @@ function Details({ order, me }: { order: Order; me: Me }) {
   const [dialog, setDialog] = useState<"cancel" | "deliver" | "refund" | null>(null);
 
   const approve = useAction(() => api.post<Order>(`/orders/${summary.id}/approve`), {
-    success: (result) => result.failureNote ?? `Order #${summary.id} approved.`,
+    success: (result) => result.failureNote ?? `Order #${orderCode(summary.id)} approved.`,
   });
   const edit = useAction((changes: Packs) => api.put<Order>(`/orders/${summary.id}`, { lines: linePacks(changes) }), {
     success: "Order updated.",
@@ -39,8 +39,8 @@ function Details({ order, me }: { order: Order; me: Me }) {
     <>
       <header className="page-header">
         <div>
-          <h1>Order #{summary.id}</h1>
-          <p>{summary.merchant}, {summary.origin === "AUTO" ? "created automatically" : "created by a person"} {dateTime(summary.createdAt)}</p>
+          <h1>Order #{orderCode(summary.id)}</h1>
+          <p>{summary.merchant}, {creatorLabel(summary)} {dateTime(summary.createdAt)}</p>
         </div>
         <Status order={summary} />
       </header>
@@ -185,7 +185,7 @@ function Progress({ order }: { order: Order }) {
           const label = step.status === "PAID" && summary.paymentType === "CASH" ? "Confirmed" : step.label;
           return (
             <li key={step.status} className={done ? "done" : ""}>
-              <span>{label}{index === 1 && order.approvedBy ? `, approved by ${order.approvedBy}` : ""}</span>
+              <span>{label}{index === 0 && summary.createdBy ? ` by ${summary.createdBy}` : ""}{index === 1 && order.approvedBy ? `, approved by ${order.approvedBy}` : ""}</span>
               {times[index] && <time dateTime={times[index]!}>{dateTime(times[index]!)}</time>}
             </li>
           );
@@ -226,11 +226,11 @@ function Stepper({ label, value, max = 99, onChange }: { label: string; value: n
   );
 }
 
-function CancelDialog({ id, onClose }: { id: number; onClose: () => void }) {
+function CancelDialog({ id, onClose }: { id: string; onClose: () => void }) {
   const [days, setDays] = useState("1");
-  const cancel = useAction(() => api.post(`/orders/${id}/cancel`, { snoozeDays: Number(days) }), { success: `Order #${id} cancelled.` });
+  const cancel = useAction(() => api.post(`/orders/${id}/cancel`, { snoozeDays: Number(days) }), { success: `Order #${orderCode(id)} cancelled.` });
   return (
-    <Dialog title={`Cancel order #${id}`} onClose={onClose}>
+    <Dialog title={`Cancel order #${orderCode(id)}`} onClose={onClose}>
       <form className="stack" onSubmit={(event) => { event.preventDefault(); cancel.mutate(undefined, { onSuccess: onClose }); }}>
         <Field label="When should the system try again" hint="Until then the products stay on the list but are not ordered automatically.">
           <select value={days} onChange={(event) => setDays(event.target.value)}>

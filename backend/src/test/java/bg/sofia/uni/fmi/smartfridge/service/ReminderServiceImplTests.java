@@ -16,12 +16,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 import static bg.sofia.uni.fmi.smartfridge.TestData.CLOCK;
 import static bg.sofia.uni.fmi.smartfridge.TestData.HOUSEHOLD_ID;
 import static bg.sofia.uni.fmi.smartfridge.TestData.TODAY;
 import static bg.sofia.uni.fmi.smartfridge.TestData.fridgeItem;
 import static bg.sofia.uni.fmi.smartfridge.TestData.milk;
+import static bg.sofia.uni.fmi.smartfridge.TestData.uuid;
 import static bg.sofia.uni.fmi.smartfridge.TestData.withId;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -61,27 +63,27 @@ public class ReminderServiceImplTests {
     @Test
     void testRemind_WarnsAboutExpiredAndExpiringProducts() {
         when(items.findExpiring(HOUSEHOLD_ID, TODAY.plusDays(2))).thenReturn(List.of(
-                fridgeItem(5L, milk(), "1", LocalDate.of(2026, 3, 14)),
-                fridgeItem(6L, milk(), "0.5", LocalDate.of(2026, 3, 16))));
+                fridgeItem(uuid(5), milk(), "1", LocalDate.of(2026, 3, 14)),
+                fridgeItem(uuid(6), milk(), "0.5", LocalDate.of(2026, 3, 16))));
         when(plans.findByHouseholdIdAndStatusOrderByPlannedFor(HOUSEHOLD_ID, PlanStatus.PLANNED)).thenReturn(List.of());
 
         service.remind(HOUSEHOLD_ID);
 
         verify(journal, times(1)).notifyOnce(HOUSEHOLD_ID, NotificationType.EXPIRY, "\"Milk\" has expired",
-                "1 l, best before 14.03.2026.", "expired-5");
+                "1 l, best before 14.03.2026.", "expired-" + uuid(5));
         verify(journal, times(1)).notifyOnce(HOUSEHOLD_ID, NotificationType.EXPIRY, "\"Milk\" expires soon",
-                "0,5 l, best before 16.03.2026.", "expiring-6");
+                "0,5 l, best before 16.03.2026.", "expiring-" + uuid(6));
     }
 
     @Test
     void testRemind_RemindsAboutPlansForTodayAndEarlier() {
         Recipe recipe = new Recipe();
         recipe.setName("Pancakes");
-        PlannedUse today = plan(7L, TODAY);
+        PlannedUse today = plan(uuid(7), TODAY);
         today.setRecipe(recipe);
-        PlannedUse yesterday = plan(8L, TODAY.minusDays(1));
+        PlannedUse yesterday = plan(uuid(8), TODAY.minusDays(1));
         yesterday.setProduct(milk());
-        PlannedUse tomorrow = plan(9L, TODAY.plusDays(1));
+        PlannedUse tomorrow = plan(uuid(9), TODAY.plusDays(1));
         tomorrow.setProduct(milk());
         when(items.findExpiring(HOUSEHOLD_ID, TODAY.plusDays(2))).thenReturn(List.of());
         when(plans.findByHouseholdIdAndStatusOrderByPlannedFor(HOUSEHOLD_ID, PlanStatus.PLANNED))
@@ -90,12 +92,12 @@ public class ReminderServiceImplTests {
         service.remind(HOUSEHOLD_ID);
 
         String body = "Mark it as done to remove the products from the fridge.";
-        verify(journal, times(1)).notifyOnce(HOUSEHOLD_ID, NotificationType.PLAN, "For today: Pancakes", body, "plan-7");
-        verify(journal, times(1)).notifyOnce(HOUSEHOLD_ID, NotificationType.PLAN, "For today: Milk", body, "plan-8");
-        verify(journal, never()).notifyOnce(eq(HOUSEHOLD_ID), any(), anyString(), anyString(), eq("plan-9"));
+        verify(journal, times(1)).notifyOnce(HOUSEHOLD_ID, NotificationType.PLAN, "For today: Pancakes", body, "plan-" + uuid(7));
+        verify(journal, times(1)).notifyOnce(HOUSEHOLD_ID, NotificationType.PLAN, "For today: Milk", body, "plan-" + uuid(8));
+        verify(journal, never()).notifyOnce(eq(HOUSEHOLD_ID), any(), anyString(), anyString(), eq("plan-" + uuid(9)));
     }
 
-    private static PlannedUse plan(Long id, LocalDate plannedFor) {
+    private static PlannedUse plan(UUID id, LocalDate plannedFor) {
         PlannedUse plan = new PlannedUse();
         plan.setHouseholdId(HOUSEHOLD_ID);
         plan.setPlannedFor(plannedFor);

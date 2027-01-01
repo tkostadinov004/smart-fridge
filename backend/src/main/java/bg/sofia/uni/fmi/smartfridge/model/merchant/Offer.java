@@ -1,24 +1,25 @@
 package bg.sofia.uni.fmi.smartfridge.model.merchant;
 
+import bg.sofia.uni.fmi.smartfridge.model.common.UuidV7;
 import bg.sofia.uni.fmi.smartfridge.model.product.Product;
 
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import org.hibernate.annotations.UuidGenerator;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
 @Entity
 @Table(name = "offer")
 public class Offer {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+    @UuidGenerator(algorithm = UuidV7.class)
+    private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY)
     private Merchant merchant;
@@ -31,7 +32,7 @@ public class Offer {
     private BigDecimal price;
     private int stock;
 
-    public Long getId() {
+    public UUID getId() {
         return id;
     }
 

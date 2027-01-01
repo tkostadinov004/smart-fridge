@@ -98,10 +98,11 @@ class OrderFlowTest {
 
     @Test
     void droppingToTheMinimumCreatesAnOrderThatExplainsItself() {
-        List<Long> created = drink("1");
+        List<UUID> created = drink("1");
 
         OrderDetailsDTO order = order(only(created));
         assertThat(order.summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
+        assertThat(order.summary().createdBy()).isNull();
         assertThat(order.decisionNote()).contains("There is no active consent");
         assertThat(order.lines()).hasSize(1);
         assertThat(order.lines().get(0).reason()).isEqualTo("Stock 1 l, minimum 1 l.");
@@ -131,7 +132,7 @@ class OrderFlowTest {
 
     @Test
     void approvalHoldsTheMoneyAndDeliveryChargesOnlyWhatArrived() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         OrderDetailsDTO order = order(id);
         BigDecimal total = order.summary().total();
         int stockBefore = offerOf(order).getStock();
@@ -156,7 +157,7 @@ class OrderFlowTest {
         policies.saveRule(owner, product("Eggs"), rule("4", RefillMode.FIXED, "10"));
         drink("1");
         fridge.consume(owner, product("Eggs"), BigDecimal.ONE, false, null);
-        long id = only(flow.checkStock(owner.householdId()));
+        UUID id = only(flow.checkStock(owner.householdId()));
         flow.approve(owner, id);
         OrderDetailsDTO order = order(id);
         OrderLineDTO missing = order.lines().get(0);
@@ -173,9 +174,9 @@ class OrderFlowTest {
     void newLowProductsJoinTheOpenDraftSoOneDeliveryIsPaid() {
         add("Eggs", "5");
         policies.saveRule(owner, product("Eggs"), rule("4", RefillMode.FIXED, "10"));
-        long first = only(drink("1"));
+        UUID first = only(drink("1"));
         fridge.consume(owner, product("Eggs"), BigDecimal.ONE, false, null);
-        long second = only(flow.checkStock(owner.householdId()));
+        UUID second = only(flow.checkStock(owner.householdId()));
 
         assertThat(second).isNotEqualTo(first);
         assertThat(orders.list(owner.householdId())).hasSize(1);
@@ -185,7 +186,7 @@ class OrderFlowTest {
     @Test
     void withConsentTheOrderWaitsForReviewAndThenPaysItself() {
         policies.giveMandate(owner, PASSWORD);
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         OrderDetailsDTO order = order(id);
         assertThat(order.summary().status()).isEqualTo(OrderStatus.SCHEDULED);
         assertThat(order.summary().reviewUntil()).isNotNull();
@@ -215,7 +216,7 @@ class OrderFlowTest {
     @Test
     void rulesAreCheckedAgainRightBeforeAnAutomaticPayment() {
         policies.giveMandate(owner, PASSWORD);
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         policies.save(owner, policy(AutonomyLevel.SEMI_AUTO, "30", "1", GroupingMode.IMMEDIATE, 120, false));
         flow.placeScheduled(id);
         assertThat(order(id).summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
@@ -225,7 +226,7 @@ class OrderFlowTest {
     @Test
     void theStopButtonHoldsScheduledOrders() {
         policies.giveMandate(owner, PASSWORD);
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         policies.stopPayments(owner);
         flow.placeScheduled(id);
         assertThat(order(id).summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
@@ -236,7 +237,7 @@ class OrderFlowTest {
     void withoutReviewWindowAndWithInstantDeliveryEverythingHappensInOneGo() {
         policies.giveMandate(owner, PASSWORD);
         policies.save(owner, policy(AutonomyLevel.AUTONOMOUS, "0", "80", GroupingMode.IMMEDIATE, 0, true));
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         assertThat(order(id).summary().status()).isEqualTo(OrderStatus.DELIVERED);
         assertThat(quantity("Fresh milk")).isEqualByComparingTo("3");
     }
@@ -244,7 +245,7 @@ class OrderFlowTest {
     @Test
     void aDeclinedPaymentChangesNeitherStockNorFridgeNorWallet() {
         policies.changePayment(owner, new ChangePaymentDTO(PaymentType.CARD, "declined", PASSWORD));
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         int stock = offerOf(order(id)).getStock();
 
         flow.approve(owner, id);
@@ -264,7 +265,7 @@ class OrderFlowTest {
     @Test
     void paymentIsRetriedAtMostThreeTimes() {
         policies.changePayment(owner, new ChangePaymentDTO(PaymentType.CARD, "declined", PASSWORD));
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         for (int i = 0; i < 3; i++) {
             flow.approve(owner, id);
         }
@@ -276,16 +277,16 @@ class OrderFlowTest {
     @Test
     void anEmptyWalletDeclinesThePayment() {
         AuthUser poor = register(null);
-        Long milk = product("Fresh milk");
+        UUID milk = product("Fresh milk");
         policies.saveRule(poor, milk, rule("1", RefillMode.UP_TO, "3"));
-        long id = only(flow.checkStock(poor.householdId()));
+        UUID id = only(flow.checkStock(poor.householdId()));
         flow.approve(poor, id);
         assertThat(orders.get(poor.householdId(), id).failureNote()).contains("The wallet has 0,00 €");
     }
 
     @Test
     void soldOutProductsSendTheOrderBackForEditing() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         OrderLineDTO line = order(id).lines().get(0);
         orders.edit(owner, id, Map.of(line.id(), 900));
         flow.approve(owner, id);
@@ -296,7 +297,7 @@ class OrderFlowTest {
 
     @Test
     void approvingTwiceAtTheSameMomentChargesOnce() throws Exception {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         BigDecimal total = order(id).summary().total();
         ExecutorService pool = Executors.newFixedThreadPool(6);
         Callable<Void> approve = () -> {
@@ -320,7 +321,7 @@ class OrderFlowTest {
 
     @Test
     void cancellingAPaidOrderReleasesTheMoneyAndPausesTheProduct() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         int stock = offerOf(order(id)).getStock();
         flow.approve(owner, id);
         executor.cancel(owner, id, 2);
@@ -332,7 +333,7 @@ class OrderFlowTest {
 
     @Test
     void aShippedOrderCannotBeCancelled() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         flow.approve(owner, id);
         executor.ship(owner.householdId(), id);
         assertThatThrownBy(() -> executor.cancel(owner, id, 1)).hasMessageContaining("has already been sent");
@@ -340,7 +341,7 @@ class OrderFlowTest {
 
     @Test
     void spoiledProductsAreRefundedOnce() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         flow.approve(owner, id);
         executor.deliver(owner, id, Map.of());
         OrderDetailsDTO order = order(id);
@@ -385,10 +386,28 @@ class OrderFlowTest {
         drink("0.1");
         shopping.add(owner, product("Salmon"), new BigDecimal("1"), null);
         shopping.add(owner, product("Bread"), BigDecimal.ONE, null);
-        long id = only(replenishment.orderNow(owner, new BigDecimal("10")));
+        UUID id = only(replenishment.orderNow(owner, new BigDecimal("10"), null));
         assertThat(order(id).summary().total()).isLessThanOrEqualTo(new BigDecimal("10"));
         assertThat(order(id).lines()).extracting(OrderLineDTO::product).containsExactly("Bread");
-        assertThat(shopping.get(owner.householdId()).items()).hasSize(2);
+        assertThat(shopping.get(owner).items()).hasSize(2);
+    }
+
+    @Test
+    void theShopIsChosenByTheAppOrByThePerson() {
+        shopping.add(owner, product("Bread"), new BigDecimal("30"), null);
+        var list = shopping.get(owner);
+        var orderable = list.quotes().stream().filter(quote -> quote.found() > 0 && !quote.belowMinimum()).toList();
+        assertThat(orderable).hasSizeGreaterThan(1);
+        assertThat(list.recommendation()).startsWith(orderable.get(0).merchant());
+
+        UUID automatic = only(replenishment.orderNow(owner, null, null));
+        assertThat(order(automatic).summary().merchant()).isEqualTo(orderable.get(0).merchant());
+        assertThat(order(automatic).decisionNote()).endsWith(list.recommendation());
+        executor.cancel(owner, automatic, 1);
+
+        var other = orderable.get(orderable.size() - 1);
+        UUID manual = only(replenishment.orderNow(owner, null, other.merchantId()));
+        assertThat(order(manual).summary().merchant()).isEqualTo(other.merchant());
     }
 
     @Test
@@ -396,18 +415,32 @@ class OrderFlowTest {
         String code = accounts.household(owner).inviteCode();
         AuthUser member = register(code);
         assertThat(member.householdId()).isEqualTo(owner.householdId());
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
 
         assertThatThrownBy(() -> flow.approve(member, id)).hasMessageContaining("Only the household owner");
         assertThatThrownBy(() -> policies.stopPayments(member)).hasMessageContaining("Only the household owner");
         shopping.add(member, product("Chocolate"), BigDecimal.ONE, null);
-        assertThat(shopping.get(owner.householdId()).items().get(0).status().name()).isEqualTo("PROPOSED");
+        assertThat(shopping.get(owner).items().get(0).status().name()).isEqualTo("PROPOSED");
         assertThat(accounts.household(member).inviteCode()).isNull();
     }
 
     @Test
+    void aMemberOrderWaitsForTheOwnerAndRejectingItDoesNotAcceptTheSuggestion() {
+        AuthUser member = register(accounts.household(owner).inviteCode());
+        shopping.add(member, product("Bread"), BigDecimal.ONE, null);
+
+        UUID id = only(replenishment.orderNow(member, null, null));
+
+        assertThat(order(id).summary().status()).isEqualTo(OrderStatus.AWAITING_APPROVAL);
+        assertThat(order(id).summary().createdBy()).isEqualTo(member.name());
+        assertThatThrownBy(() -> flow.approve(member, id)).hasMessageContaining("Only the household owner");
+        executor.cancel(owner, id, 1);
+        assertThat(shopping.get(owner).items().get(0).status().name()).isEqualTo("PROPOSED");
+    }
+
+    @Test
     void anotherHouseholdCannotReachTheOrder() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         AuthUser stranger = register(null);
         assertThatThrownBy(() -> orders.get(stranger.householdId(), id)).hasMessageContaining("does not exist");
         assertThatThrownBy(() -> flow.approve(stranger, id)).hasMessageContaining("does not exist");
@@ -420,17 +453,17 @@ class OrderFlowTest {
 
     @Test
     void cookingTakesAllIngredientsOrNone() {
-        Long milk = product("Fresh milk");
-        Long flour = product("Flour");
+        UUID milk = product("Fresh milk");
+        UUID flour = product("Flour");
         recipes.save(owner, null, new SaveRecipeDTO("Porridge", null, List.of(
                 new IngredientDTO(milk, new BigDecimal("0.5")), new IngredientDTO(flour, new BigDecimal("0.2")))));
-        Long recipe = recipes.list(owner.householdId()).get(0).id();
+        UUID recipe = recipes.list(owner.householdId()).get(0).id();
 
         assertThatThrownBy(() -> recipes.cook(owner, recipe)).hasMessageContaining("the following are missing: Flour");
         assertThat(quantity("Fresh milk")).isEqualByComparingTo("2");
 
         recipes.addMissingToList(owner, recipe);
-        assertThat(shopping.get(owner.householdId()).items()).hasSize(1);
+        assertThat(shopping.get(owner).items()).hasSize(1);
 
         add("Flour", "1");
         recipes.plan(owner, new CreatePlanDTO(recipe, null, null, LocalDate.now()));
@@ -448,7 +481,7 @@ class OrderFlowTest {
 
     @Test
     void reportsAndJournalTellTheWholeStory() {
-        long id = only(drink("1"));
+        UUID id = only(drink("1"));
         flow.approve(owner, id);
         executor.deliver(owner, id, Map.of());
         MoneyOverviewDTO money = reports.money(owner.householdId());
@@ -466,6 +499,25 @@ class OrderFlowTest {
     }
 
     @Test
+    void aRemovedReminderDoesNotComeBack() {
+        fridge.add(owner, product("Butter"), BigDecimal.ONE, null, LocalDate.now());
+        reminders.remind(owner.householdId());
+        List<NotificationDTO> before = reports.notifications(owner.householdId());
+        NotificationDTO reminder = before.stream().filter(item -> item.title().contains("Butter")).findFirst().orElseThrow();
+
+        reports.markRead(owner.householdId(), reminder.id());
+        assertThat(reports.notifications(owner.householdId())).filteredOn(item -> item.id().equals(reminder.id()))
+                .allMatch(NotificationDTO::read);
+        reports.dismiss(owner.householdId(), reminder.id());
+        reminders.remind(owner.householdId());
+
+        assertThat(reports.notifications(owner.householdId())).hasSize(before.size() - 1)
+                .noneMatch(item -> item.title().contains("Butter"));
+        UUID stranger = register(null).householdId();
+        assertThatThrownBy(() -> reports.dismiss(stranger, reminder.id())).hasMessageContaining("does not exist");
+    }
+
+    @Test
     void sampleDataGivesAWorkingFridge() {
         String email = UUID.randomUUID() + "@example.com";
         AuthUser user = accounts.register(new UserRegisterDTO("Test", email, PASSWORD, "Test", "1 Test St.", null, true));
@@ -479,7 +531,7 @@ class OrderFlowTest {
                 "Test", "1 Test St.", inviteCode, false));
     }
 
-    private Long product(String name) {
+    private UUID product(String name) {
         return products.list(owner.householdId()).stream().filter(product -> product.name().equals(name))
                 .findFirst().orElseThrow().id();
     }
@@ -488,12 +540,12 @@ class OrderFlowTest {
         fridge.add(owner, product(name), new BigDecimal(quantity), null, null);
     }
 
-    private List<Long> drink(String litres) {
+    private List<UUID> drink(String litres) {
         fridge.consume(owner, product("Fresh milk"), new BigDecimal(litres), false, null);
         return flow.checkStock(owner.householdId());
     }
 
-    private OrderDetailsDTO order(long id) {
+    private OrderDetailsDTO order(UUID id) {
         return orders.get(owner.householdId(), id);
     }
 
@@ -516,7 +568,7 @@ class OrderFlowTest {
         assertThat(wallet.getHeld()).isEqualByComparingTo(held);
     }
 
-    private static long only(List<Long> ids) {
+    private static UUID only(List<UUID> ids) {
         assertThat(ids).hasSize(1);
         return ids.get(0);
     }
